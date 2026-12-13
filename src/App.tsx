@@ -1,19 +1,24 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
   BottomNavigation,
   BottomNavigationAction,
   Button,
+  CircularProgress,
   IconButton,
   Snackbar,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import type { Wallet, WalletInput } from '@/types/finance';
+import { authTokenKey, api } from '@/services/api';
+import { LoginPage } from '@/features/auth/LoginPage';
 import { FinancePage } from '@/features/finance/FinancePage';
 import { SettingsPage } from '@/features/finance/SettingsPage';
 import { WalletFormDialog } from '@/features/finance/WalletFormDialog';
@@ -30,7 +35,7 @@ const navigationItems: { value: AppTab; label: string; icon: ReactNode }[] = [
   { value: 'settings', label: 'הגדרות', icon: <SettingsOutlinedIcon /> },
 ];
 
-export default function App() {
+function FinanceApp({ onLogout }: { onLogout: () => void }) {
   const {
     wallets,
     history,
@@ -134,6 +139,11 @@ export default function App() {
         <Box className="app-header__status" aria-label={loading ? 'טוען נתונים' : 'הנתונים מעודכנים'}>
           <span className={loading ? 'status-dot is-loading' : 'status-dot'} />
           <span>{loading ? 'טוען' : 'מעודכן'}</span>
+          <Tooltip title="יציאה מהחשבון">
+            <IconButton aria-label="יציאה מהחשבון" size="small" onClick={onLogout}>
+              <LogoutOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       </header>
 
@@ -230,5 +240,58 @@ export default function App() {
         className="app-snackbar"
       />
     </Box>
+  );
+}
+
+export default function App() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const handleUnauthorized = () => {
+      if (active) setAuthenticated(false);
+    };
+
+    window.addEventListener('couple-finance:unauthorized', handleUnauthorized);
+    const token = localStorage.getItem(authTokenKey);
+
+    if (!token) {
+      setCheckingSession(false);
+    } else {
+      void api.get('/auth/session')
+        .then(() => { if (active) setAuthenticated(true); })
+        .catch((error: unknown) => {
+          if (!active) return;
+          if (error instanceof Error && 'response' in error) {
+            const response = (error as { response?: { status?: number } }).response;
+            if (response?.status === 401) localStorage.removeItem(authTokenKey);
+            setAuthenticated(response?.status !== 401);
+          } else {
+            setAuthenticated(true);
+          }
+        })
+        .finally(() => { if (active) setCheckingSession(false); });
+    }
+
+    return () => {
+      active = false;
+      window.removeEventListener('couple-finance:unauthorized', handleUnauthorized);
+    };
+  }, []);
+
+  if (checkingSession) {
+    return <Box className="auth-loading" role="status" aria-label="בודק התחברות"><CircularProgress size={30} /></Box>;
+  }
+
+  if (!authenticated) {
+    return <LoginPage onAuthenticated={() => setAuthenticated(true)} />;
+  }
+
+  return (
+    <FinanceApp onLogout={() => {
+      localStorage.removeItem(authTokenKey);
+      setAuthenticated(false);
+    }} />
   );
 }

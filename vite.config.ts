@@ -14,7 +14,7 @@ export default defineConfig({
   server: {
     port: 5180,
     proxy: Object.fromEntries(
-      ['/wallets', '/history', '/settings'].map((route) => [route, {
+      ['/wallets', '/history', '/settings', '/auth'].map((route) => [route, {
         target: apiProxyTarget,
         changeOrigin: true,
       }]),

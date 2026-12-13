@@ -54,6 +54,110 @@ select {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.auth-loading,
+.auth-screen {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+.auth-screen {
+  padding: 28px 18px;
+  background-color: #f3f6f2;
+  background-image:
+    linear-gradient(rgba(29, 91, 72, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29, 91, 72, 0.035) 1px, transparent 1px),
+    linear-gradient(145deg, #f8faf7, #edf3ee);
+  background-size: 34px 34px, 34px 34px, auto;
+}
+
+.auth-card {
+  display: flex;
+  width: min(100%, 440px);
+  flex-direction: column;
+  gap: 30px;
+  padding: 34px;
+  border: 1px solid #e0e9e2;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 24px 70px rgba(24, 58, 42, 0.1);
+  animation: page-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand__mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #dfeae1;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #edf5ef, #dcebe0);
+  color: var(--green);
+}
+
+.auth-brand__name {
+  color: var(--ink);
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+
+.auth-brand__caption {
+  margin-top: 3px !important;
+  color: var(--muted);
+  font-size: 12px !important;
+}
+
+.auth-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.auth-heading__eyebrow {
+  color: var(--green) !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+}
+
+.auth-heading h1 {
+  color: var(--ink);
+  font-size: 27px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.auth-heading > p:last-child {
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.auth-form .MuiButton-root {
+  min-height: 48px;
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.auth-footer {
+  padding-top: 17px;
+  border-top: 1px solid #edf1ed;
+  color: var(--muted);
+  font-size: 12px !important;
+  text-align: center;
+}
+
 .app-header {
   position: sticky;
   z-index: 10;
@@ -623,6 +727,19 @@ select {
 }
 
 @media (max-width: 640px) {
+  .auth-screen {
+    padding: 18px 14px;
+  }
+
+  .auth-card {
+    gap: 25px;
+    padding: 25px 21px;
+  }
+
+  .auth-heading h1 {
+    font-size: 25px;
+  }
+
   .app-header {
     min-height: 64px;
     padding-inline: 16px;
