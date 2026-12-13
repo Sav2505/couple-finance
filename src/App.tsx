@@ -6,6 +6,10 @@ import {
   BottomNavigationAction,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   Snackbar,
   Tooltip,
@@ -57,6 +61,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
   const [balanceWallet, setBalanceWallet] = useState<Wallet | null>(null);
   const [withdrawalCheckOpen, setWithdrawalCheckOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   function openCreateForm() {
     setEditingWallet(null);
@@ -140,7 +145,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
           <span className={loading ? 'status-dot is-loading' : 'status-dot'} />
           <span>{loading ? 'טוען' : 'מעודכן'}</span>
           <Tooltip title="יציאה מהחשבון">
-            <IconButton aria-label="יציאה מהחשבון" size="small" onClick={onLogout}>
+            <IconButton aria-label="יציאה מהחשבון" size="small" onClick={() => setLogoutDialogOpen(true)}>
               <LogoutOutlinedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
@@ -234,6 +239,19 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
         currency={settings.currency}
         onClose={() => setWithdrawalCheckOpen(false)}
       />
+      <Dialog
+        open={logoutDialogOpen}
+        onClose={() => setLogoutDialogOpen(false)}
+        dir="rtl"
+        aria-labelledby="logout-dialog-title"
+      >
+        <DialogTitle id="logout-dialog-title">האם ברצונך להתנתק?</DialogTitle>
+        <DialogContent>היציאה מהחשבון תעביר אותך למסך ההתחברות.</DialogContent>
+        <DialogActions>
+          <Button onClick={() => setLogoutDialogOpen(false)}>ביטול</Button>
+          <Button color="error" variant="contained" onClick={onLogout}>התנתקות</Button>
+        </DialogActions>
+      </Dialog>
       <Snackbar
         open={Boolean(notice)}
         autoHideDuration={3200}
