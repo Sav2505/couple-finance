@@ -203,14 +203,14 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
               type="number"
               value={managementFeeFromBalanceInput}
               onChange={(event) => setManagementFeeFromBalanceInput(event.target.value)}
-              inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
+              inputProps={{ min: 0, max: 100, step: 'any', inputMode: 'decimal' }}
             />
             <TextField
               label="דמי ניהול מהפקדה (%)"
               type="number"
               value={managementFeeFromDepositInput}
               onChange={(event) => setManagementFeeFromDepositInput(event.target.value)}
-              inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
+              inputProps={{ min: 0, max: 100, step: 'any', inputMode: 'decimal' }}
             />
             <TextField
               label="הערות"

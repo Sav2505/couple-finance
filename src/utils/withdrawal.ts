@@ -1,12 +1,23 @@
 import type { Wallet, WalletLiquidity } from '@/types/finance';
+import dayjs from 'dayjs';
 
-const liquidityPriority: Record<WalletLiquidity, number> = {
-  immediate: 0,
-  daily: 1,
-  weekly: 2,
-  monthly: 3,
-  other: 4,
-};
+function liquidityTime(wallet: Wallet, today: Date): number {
+  const date = new Date(today);
+  switch (wallet.liquidity) {
+    case 'immediate': break;
+    case 'daily': date.setDate(date.getDate() + 1); break;
+    case 'weekly': date.setDate(date.getDate() + 7); break;
+    case 'monthly': return dayjs(date).add(1, 'month').valueOf();
+    case 'yearly': return dayjs(date).add(1, 'year').valueOf();
+    case 'date': {
+      if (!wallet.liquidityDate || !/^\d{4}-\d{2}-\d{2}$/.test(wallet.liquidityDate)) return Infinity;
+      const selected = new Date(`${wallet.liquidityDate}T00:00:00`);
+      return Number.isNaN(selected.getTime()) ? Infinity : Math.max(today.getTime(), selected.getTime());
+    }
+    default: return Infinity;
+  }
+  return date.getTime();
+}
 
 export interface WithdrawalAllocation {
   wallet: Wallet;
@@ -21,19 +32,25 @@ export interface WithdrawalPlan {
   liquidity: WalletLiquidity | null;
   allocations: WithdrawalAllocation[];
   excludedWalletCount: number;
+  notYetAvailableCount: number;
 }
 
-export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[]): WithdrawalPlan {
+export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], withdrawalDate?: Date): WithdrawalPlan {
   const requestedCents = Math.round(requestedAmount * 100);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const deadline = withdrawalDate ? new Date(withdrawalDate).setHours(0, 0, 0, 0) : Infinity;
   const eligibleWallets = wallets
     .filter((wallet): wallet is Wallet & { liquidity: WalletLiquidity } =>
       wallet.type !== 'pensionFund'
       && wallet.liquidity !== 'other'
       && Boolean(wallet.liquidity)
+      && Number.isFinite(liquidityTime(wallet, today))
+      && liquidityTime(wallet, today) <= deadline
       && Number.isFinite(wallet.balance)
       && wallet.balance > 0)
     .sort((first, second) =>
-      liquidityPriority[first.liquidity] - liquidityPriority[second.liquidity]
+      liquidityTime(first, today) - liquidityTime(second, today)
       || second.balance - first.balance,
     );
   const availableCents = eligibleWallets.reduce((sum, wallet) => sum + Math.round(wallet.balance * 100), 0);
@@ -55,6 +72,8 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[]):
     liquidity: remainingCents <= 0 ? allocations.at(-1)?.liquidity ?? null : null,
     allocations,
     excludedWalletCount: wallets.filter((wallet) => wallet.balance > 0
-      && (wallet.type === 'pensionFund' || !wallet.liquidity || wallet.liquidity === 'other')).length,
+      && (wallet.type === 'pensionFund' || !Number.isFinite(liquidityTime(wallet, today)))).length,
+    notYetAvailableCount: wallets.filter((wallet) => wallet.balance > 0 && wallet.type !== 'pensionFund'
+      && Number.isFinite(liquidityTime(wallet, today)) && liquidityTime(wallet, today) > deadline).length,
   };
 }

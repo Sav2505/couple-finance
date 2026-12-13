@@ -3,6 +3,7 @@ services:
     name: couple-finance
     runtime: node
     plan: free
+    healthCheckPath: /health
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run server
     envVars:

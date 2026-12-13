@@ -166,5 +166,5 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 function formatFee(value: number | undefined): string {
   if (value === undefined) return 'לא הוגדרו';
-  return `${new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }).format(value)}%`;
+  return `${new Intl.NumberFormat('he-IL', { maximumFractionDigits: 20 }).format(value)}%`;
 }

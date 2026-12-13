@@ -1,5 +1,16 @@
 import type { AppSettings, Wallet } from '@/types/finance';
-import { walletTypeLabels } from '@/constants/walletTypes';
+import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
+import dayjs from 'dayjs';
+
+export function getWalletLiquidityLabel(wallet: Wallet): string {
+  if (wallet.type === 'pensionFund') return walletLiquidityLabels.other;
+  if (!wallet.liquidity) return 'לא הוגדרה';
+  if (wallet.liquidity === 'date') {
+    const date = dayjs(wallet.liquidityDate);
+    return wallet.liquidityDate && date.isValid() ? `בתאריך ${date.format('DD/MM/YYYY')}` : 'תאריך לא הוגדר';
+  }
+  return walletLiquidityLabels[wallet.liquidity];
+}
 
 export function getOwnerLabel(owner: Wallet['owner'], settings: AppSettings): string {
   if (owner === 'shared') return 'משותף';

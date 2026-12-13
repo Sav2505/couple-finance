@@ -3,9 +3,9 @@ import { Box, Button, Card, CardActionArea, CardActions, IconButton, Stack, Tool
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import type { AppSettings, Wallet } from '@/types/finance';
-import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
+import { walletTypeLabels } from '@/constants/walletTypes';
 import { formatDate, formatMoney } from '@/utils/format';
-import { getOwnerLabel, getWalletDisplayName } from '@/utils/wallet';
+import { getOwnerLabel, getWalletDisplayName, getWalletLiquidityLabel } from '@/utils/wallet';
 import { WalletIcon } from './WalletIcon';
 import { WalletDeleteDialog } from './WalletDeleteDialog';
 
@@ -26,9 +26,7 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, o
         ? wallet.customType
         : walletTypeLabels[wallet.type];
     const companyAndTrack = [wallet.company, wallet.track].filter(Boolean).join(' · ');
-    const liquidityLabel = wallet.type === 'pensionFund'
-        ? walletLiquidityLabels.other
-        : wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה';
+    const liquidityLabel = getWalletLiquidityLabel(wallet);
 
     return (
         <Card className={`wallet-card${wallet.type === 'pensionFund' ? ' wallet-card--pension' : ''}`} variant="outlined">

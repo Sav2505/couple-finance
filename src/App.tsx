@@ -96,6 +96,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
       balance,
       owner: currentWallet.owner,
       liquidity: currentWallet.liquidity,
+      liquidityDate: currentWallet.liquidityDate,
       company: currentWallet.company,
       track: currentWallet.track,
       monthlyContribution: currentWallet.monthlyContribution,

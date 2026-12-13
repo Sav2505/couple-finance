@@ -1,4 +1,4 @@
-import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Skeleton, Stack, Typography } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
@@ -38,6 +38,54 @@ export function FinancePage({
   const regularWallets = wallets.filter((wallet) => wallet.type !== 'pensionFund');
   const pensionWallets = wallets.filter((wallet) => wallet.type === 'pensionFund');
   const total = regularWallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+
+  if (!hasLoaded) {
+    return (
+      <Box className="page-content finance-loading" role={loading ? 'status' : undefined} aria-label={loading ? 'טוען נתונים' : undefined}>
+        {loading ? (
+          <>
+            {isHome ? (
+              <Box className="summary-panel finance-loading__summary" aria-hidden="true">
+                <Typography className="summary-panel__eyebrow">תמונת מצב משותפת</Typography>
+                <Typography className="summary-panel__title" component="h1">מכינים את תמונת המצב</Typography>
+                <Skeleton variant="rounded" width="48%" height={48} />
+                <Skeleton variant="rounded" width="28%" height={14} />
+              </Box>
+            ) : (
+              <Box className="page-heading">
+                <Typography variant="h1" component="h1">הקופות שלנו</Typography>
+                <Typography color="text.secondary">טוענים את הנתונים העדכניים.</Typography>
+              </Box>
+            )}
+            {isHome && (
+              <Box className="section-heading" aria-hidden="true">
+                <Box>
+                  <Typography variant="h2" component="h2">הקופות שלנו</Typography>
+                  <Typography color="text.secondary">היתרות העדכניות שלכם</Typography>
+                </Box>
+              </Box>
+            )}
+            <Stack spacing={1.25} className="finance-loading__wallets" aria-hidden="true">
+              {Array.from({ length: 2 }, (_, index) => (
+                <Box className="finance-loading__wallet" key={index}>
+                  <Skeleton variant="rounded" width={44} height={44} />
+                  <Box className="finance-loading__wallet-copy">
+                    <Skeleton variant="text" width="42%" height={24} />
+                    <Skeleton variant="text" width="27%" height={18} />
+                  </Box>
+                  <Skeleton variant="rounded" width="18%" height={22} />
+                </Box>
+              ))}
+            </Stack>
+          </>
+        ) : (
+          <Box className="loading-state">
+            <Typography color="text.secondary">לא הצלחנו לטעון את הקופות. אפשר לנסות שוב.</Typography>
+          </Box>
+        )}
+      </Box>
+    );
+  }
 
   return (
     <Box className="page-content">

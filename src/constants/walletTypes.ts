@@ -30,6 +30,8 @@ export const walletLiquidityLabels: Record<WalletLiquidity, string> = {
   daily: 'יומית',
   weekly: 'שבועית',
   monthly: 'חודשית',
+  yearly: 'שנתית',
+  date: 'בתאריך',
   other: 'אחר',
 };
 
