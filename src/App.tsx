@@ -20,22 +20,25 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import type { Wallet, WalletInput } from '@/types/finance';
 import { authTokenKey, api } from '@/services/api';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { FinancePage } from '@/features/finance/FinancePage';
 import { SettingsPage } from '@/features/finance/SettingsPage';
+import { PlanningPage } from '@/features/finance/PlanningPage';
 import { WalletFormDialog } from '@/features/finance/WalletFormDialog';
 import { BalanceUpdateDialog } from '@/features/finance/BalanceUpdateDialog';
 import { WalletDetailsDrawer } from '@/features/finance/WalletDetailsDrawer';
 import { WithdrawalCheckDialog } from '@/features/finance/WithdrawalCheckDialog';
 import { useFinanceData } from '@/features/finance/useFinanceData';
 
-type AppTab = 'home' | 'wallets' | 'settings';
+type AppTab = 'home' | 'wallets' | 'planning' | 'settings';
 
 const navigationItems: { value: AppTab; label: string; icon: ReactNode }[] = [
   { value: 'home', label: 'ראשי', icon: <HomeOutlinedIcon /> },
   { value: 'wallets', label: 'קופות', icon: <AccountBalanceWalletOutlinedIcon /> },
+  { value: 'planning', label: 'תכנון', icon: <TimelineOutlinedIcon /> },
   { value: 'settings', label: 'הגדרות', icon: <SettingsOutlinedIcon /> },
 ];
 
@@ -52,6 +55,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
     saveWallet,
     removeWallet,
     saveSettings,
+    savePlanning,
     setError,
   } = useFinanceData();
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -173,6 +177,10 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
 
         {activeTab === 'settings' ? (
           <SettingsPage settings={settings} saving={saving} onSave={handleSaveSettings} />
+        ) : activeTab === 'planning' ? (
+          hasLoaded ? <PlanningPage wallets={wallets} settings={settings} saving={saving} onSave={savePlanning} /> : (
+            <Box className="loading-state" role="status">{loading ? 'טוען נתונים' : 'לא הצלחנו לטעון את הנתונים.'}</Box>
+          )
         ) : (
           <FinancePage
             wallets={wallets}

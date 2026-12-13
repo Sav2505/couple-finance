@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { financeApi } from '@/services/financeApi';
 import { getErrorMessage } from '@/services/api';
-import type { AppSettings, SettingsInput, Wallet, WalletHistory, WalletInput } from '@/types/finance';
+import type { AppSettings, PlanningSettings, SettingsInput, Wallet, WalletHistory, WalletInput } from '@/types/finance';
 
 const defaultSettings: AppSettings = {
   id: 1,
@@ -109,5 +109,19 @@ export function useFinanceData() {
     }
   }
 
-  return { wallets, history, settings, loading, hasLoaded, saving, error, refresh, saveWallet, removeWallet, saveSettings, setError };
+  async function savePlanning(input: PlanningSettings): Promise<boolean> {
+    setSaving(true);
+    setError(null);
+    try {
+      setSettings(await financeApi.updatePlanning(input));
+      return true;
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return { wallets, history, settings, loading, hasLoaded, saving, error, refresh, saveWallet, removeWallet, saveSettings, savePlanning, setError };
 }

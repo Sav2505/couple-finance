@@ -641,6 +641,128 @@ select {
   line-height: 1.7;
 }
 
+.planning-page {
+  max-width: 760px;
+}
+
+.planning-summary {
+  padding: 22px 24px;
+  border-inline-start: 4px solid #769b64;
+  background: #e8f1eb;
+}
+
+.planning-summary__label,
+.planning-summary__pension {
+  color: #426057;
+  font-size: 14px !important;
+}
+
+.planning-summary__amount {
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #173f35;
+  font-size: 32px !important;
+  font-weight: 750 !important;
+}
+
+.planning-form,
+.planning-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.planning-form {
+  gap: 30px;
+}
+
+.planning-section h2 {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.planning-budget-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.planning-budget-total,
+.planning-allocation {
+  color: #426057;
+  font-size: 14px !important;
+}
+
+.planning-wallets,
+.planning-result-list {
+  border-top: 1px solid var(--line);
+}
+
+.planning-wallet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 180px) minmax(125px, 160px);
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.planning-wallet__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.planning-wallet__name h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.planning-wallet__name p {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.planning-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.planning-result-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.planning-result-row p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.planning-result-row strong {
+  flex-shrink: 0;
+}
+
+.planning-expand.MuiButton-root {
+  align-self: flex-start;
+}
+
+.planning-table {
+  max-height: 420px;
+  border: 1px solid var(--line);
+  background: white;
+}
+
+.planning-disclaimer {
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+}
+
 .wallet-details-drawer.MuiDrawer-paper {
   width: min(480px, 100vw);
   max-width: 100%;
@@ -893,6 +1015,23 @@ select {
   .settings-about {
     gap: 17px;
     padding: 18px;
+  }
+
+  .planning-summary {
+    padding: 19px;
+  }
+
+  .planning-summary__amount {
+    font-size: 27px !important;
+  }
+
+  .planning-wallet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .planning-wallet__name {
+    grid-column: 1 / -1;
   }
 
   .wallet-details-drawer.MuiDrawer-paper {

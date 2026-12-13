@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { AppSettings, SettingsInput, Wallet, WalletHistory, WalletInput } from '@/types/finance';
+import type { AppSettings, PlanningSettings, SettingsInput, Wallet, WalletHistory, WalletInput } from '@/types/finance';
 
 const settingsId = 1;
 
@@ -63,6 +63,14 @@ export const financeApi = {
   async updateSettings(input: SettingsInput): Promise<AppSettings> {
     const response = await api.patch<AppSettings>(`/settings/${settingsId}`, {
       ...input,
+      updatedAt: new Date().toISOString(),
+    });
+    return response.data;
+  },
+
+  async updatePlanning(planning: PlanningSettings): Promise<AppSettings> {
+    const response = await api.patch<AppSettings>(`/settings/${settingsId}`, {
+      planning,
       updatedAt: new Date().toISOString(),
     });
     return response.data;

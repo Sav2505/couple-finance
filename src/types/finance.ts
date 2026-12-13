@@ -51,6 +51,13 @@ export interface AppSettings {
   partnerTwoName: string;
   currency: string;
   updatedAt: string | null;
+  planning?: PlanningSettings;
+}
+
+export interface PlanningSettings {
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  wallets: Record<number, { annualReturn: number; monthlyContribution: number }>;
 }
 
 export type WalletInput = Omit<Wallet, 'id' | 'createdAt' | 'updatedAt'>;

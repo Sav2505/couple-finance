@@ -14,6 +14,12 @@ import {
   useTheme,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { heIL } from '@mui/x-date-pickers/locales';
+import dayjs, { type Dayjs } from 'dayjs';
+import 'dayjs/locale/he';
 import type { Wallet, WalletInput, WalletLiquidity, WalletOwner, WalletType } from '@/types/finance';
 import { walletLiquidityOptions, walletTypeDefaultLiquidity, walletTypeOptions } from '@/constants/walletTypes';
 
@@ -48,6 +54,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
   const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(
     wallet?.type === 'pensionFund' ? 'other' : wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
   );
+  const [liquidityDate, setLiquidityDate] = useState<Dayjs | null>(wallet?.liquidityDate ? dayjs(wallet.liquidityDate) : null);
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
   const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
   const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
@@ -74,6 +81,10 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
       setFormError('צריך לבחור רמת נזילות.');
       return;
     }
+    if (liquidity === 'date' && (!liquidityDate || !liquidityDate.isValid())) {
+      setFormError('צריך לבחור תאריך נזילות תקין.');
+      return;
+    }
     if ([monthlyContribution, managementFeeFromBalance, managementFeeFromDeposit].some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))) {
       setFormError('הפקדה חודשית ודמי ניהול צריכים להיות מספרים חיוביים או אפס.');
       return;
@@ -91,6 +102,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
     const input: WalletInput = {
       ...values,
       liquidity,
+      liquidityDate: liquidity === 'date' && liquidityDate ? liquidityDate.format('YYYY-MM-DD') : null,
       name: values.name.trim(),
       customType: values.customType?.trim() || undefined,
       company: values.company?.trim() || undefined,
@@ -177,6 +189,21 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
                 <MenuItem key={value} value={value}>{label}</MenuItem>
               ))}
             </TextField>
+            {liquidity === 'date' && (
+              <LocalizationProvider
+                dateAdapter={AdapterDayjs}
+                adapterLocale="he"
+                localeText={heIL.components.MuiLocalizationProvider.defaultProps.localeText}
+              >
+                <DatePicker
+                  label="תאריך נזילות"
+                  value={liquidityDate}
+                  onChange={setLiquidityDate}
+                  format="DD/MM/YYYY"
+                  slotProps={{ textField: { required: true, fullWidth: true } }}
+                />
+              </LocalizationProvider>
+            )}
             <Typography variant="subtitle2" color="text.secondary">פרטי חברה ומסלול</Typography>
             <TextField
               label="שם חברה / גוף מנהל"

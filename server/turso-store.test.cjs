@@ -39,11 +39,19 @@ test('Turso storage retains changes after restart', async () => {
     });
     assert.equal(created.status, 201);
     assert.deepEqual(await created.json(), { name: 'Test', balance: 100, id: 1 });
+    const planning = { monthlyIncome: 10000, monthlyExpenses: 6000, wallets: { 1: { annualReturn: 12, monthlyContribution: 1000 } } };
+    const updatedSettings = await fetch(`${base}/settings/1`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planning }),
+    });
+    assert.equal(updatedSettings.status, 200);
     await stop();
 
     store = createTursoStore(url, undefined, seed);
     base = await start();
     assert.deepEqual(await (await fetch(`${base}/wallets`)).json(), [{ name: 'Test', balance: 100, id: 1 }]);
+    const settings = await (await fetch(`${base}/settings/1`)).json();
+    assert.deepEqual(settings.planning, planning);
+    assert.equal(settings.currency, 'ILS');
     const updated = await fetch(`${base}/wallets/1`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ balance: 200 }),
     });
