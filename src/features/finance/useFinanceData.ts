@@ -46,8 +46,8 @@ export function useFinanceData() {
     const invalidFee = [input.managementFeeFromBalance, input.managementFeeFromDeposit]
       .some((value) => value !== undefined && value > 100);
 
-    if (!input.name.trim() || !Number.isFinite(input.balance) || !input.type || !input.owner || invalidOptionalAmount || invalidFee) {
-      setError('צריך למלא שם, סוג, סכום ובעלות תקינים.');
+    if (!Number.isFinite(input.balance) || !input.type || !input.owner || invalidOptionalAmount || invalidFee) {
+      setError('צריך למלא סוג, סכום ובעלות תקינים.');
       return false;
     }
 

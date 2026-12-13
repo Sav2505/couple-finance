@@ -13,19 +13,21 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import type { WalletLiquidity, Wallet } from '@/types/finance';
+import type { AppSettings, WalletLiquidity, Wallet } from '@/types/finance';
 import { walletLiquidityLabels } from '@/constants/walletTypes';
 import { formatMoney } from '@/utils/format';
 import { calculateWithdrawal } from '@/utils/withdrawal';
+import { getWalletDisplayName } from '@/utils/wallet';
 
 interface WithdrawalCheckDialogProps {
   open: boolean;
   wallets: Wallet[];
+  settings: AppSettings;
   currency: string;
   onClose: () => void;
 }
 
-export function WithdrawalCheckDialog({ open, wallets, currency, onClose }: WithdrawalCheckDialogProps) {
+export function WithdrawalCheckDialog({ open, wallets, settings, currency, onClose }: WithdrawalCheckDialogProps) {
   const [amountInput, setAmountInput] = useState('');
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -94,7 +96,7 @@ export function WithdrawalCheckDialog({ open, wallets, currency, onClose }: With
                     {plan.allocations.map(({ wallet, amount, liquidity }) => (
                       <li key={wallet.id} className="withdrawal-allocation-list__item">
                         <Box>
-                          <Typography fontWeight={700}>{wallet.name}</Typography>
+                          <Typography fontWeight={700}>{getWalletDisplayName(wallet, settings)}</Typography>
                           <Typography variant="body2" color="text.secondary">
                             נזילות {liquidityLabel(liquidity)}
                           </Typography>

@@ -32,3 +32,18 @@ export const walletLiquidityLabels: Record<WalletLiquidity, string> = {
 };
 
 export const walletLiquidityOptions = Object.entries(walletLiquidityLabels) as [WalletLiquidity, string][];
+
+export const walletTypeDefaultLiquidity: Record<WalletType, WalletLiquidity> = {
+  checking: 'immediate',
+  jointAccount: 'immediate',
+  personalAccount: 'immediate',
+  bankSavings: 'daily',
+  deposit: 'monthly',
+  studyFund: 'daily',
+  providentFund: 'daily',
+  investmentProvidentFund: 'daily',
+  pensionFund: 'monthly',
+  investmentPortfolio: 'daily',
+  cash: 'immediate',
+  other: 'monthly',
+};

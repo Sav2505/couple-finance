@@ -13,11 +13,13 @@ import {
   useTheme,
 } from '@mui/material';
 import type { Wallet, WalletInput, WalletLiquidity, WalletOwner, WalletType } from '@/types/finance';
-import { walletLiquidityOptions, walletTypeOptions } from '@/constants/walletTypes';
+import { walletLiquidityOptions, walletTypeDefaultLiquidity, walletTypeOptions } from '@/constants/walletTypes';
 
 interface WalletFormDialogProps {
   open: boolean;
   wallet: Wallet | null;
+  partnerOneName: string;
+  partnerTwoName: string;
   saving: boolean;
   onClose: () => void;
   onSubmit: (input: WalletInput, wallet?: Wallet) => Promise<boolean>;
@@ -39,9 +41,11 @@ function makeInitialValues(wallet: Wallet | null): WalletInput {
   };
 }
 
-export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: WalletFormDialogProps) {
+export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, saving, onClose, onSubmit }: WalletFormDialogProps) {
   const [values, setValues] = useState(() => makeInitialValues(wallet));
-  const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(wallet?.liquidity ?? '');
+  const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(
+    wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
+  );
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
   const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
   const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
@@ -60,10 +64,6 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
     const monthlyContribution = parseOptionalNumber(monthlyContributionInput);
     const managementFeeFromBalance = parseOptionalNumber(managementFeeFromBalanceInput);
     const managementFeeFromDeposit = parseOptionalNumber(managementFeeFromDepositInput);
-    if (!values.name.trim()) {
-      setFormError('צריך לבחור שם לקופה.');
-      return;
-    }
     if (!balanceInput.trim() || !Number.isFinite(balance)) {
       setFormError('צריך להזין סכום תקין.');
       return;
@@ -110,10 +110,9 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
-              label="שם הקופה"
+              label="שם הקופה (לא חובה)"
               value={values.name}
               onChange={(event) => update('name', event.target.value)}
-              required
               autoFocus={!mobile}
               inputProps={{ maxLength: 80 }}
             />
@@ -121,7 +120,11 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
               select
               label="סוג הקופה"
               value={values.type}
-              onChange={(event) => update('type', event.target.value as WalletType)}
+              onChange={(event) => {
+                const type = event.target.value as WalletType;
+                update('type', type);
+                setLiquidity(walletTypeDefaultLiquidity[type]);
+              }}
               required
             >
               {walletTypeOptions.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
@@ -151,8 +154,8 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
               required
             >
               <MenuItem value="shared">משותף</MenuItem>
-              <MenuItem value="partnerOne">בן/בת זוג 1</MenuItem>
-              <MenuItem value="partnerTwo">בן/בת זוג 2</MenuItem>
+              <MenuItem value="partnerOne">{partnerOneName.trim() || 'בן/בת זוג 1'}</MenuItem>
+              <MenuItem value="partnerTwo">{partnerTwoName.trim() || 'בן/בת זוג 2'}</MenuItem>
             </TextField>
             <TextField
               select
@@ -212,7 +215,7 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
             {formError && <p className="form-error" role="alert">{formError}</p>}
           </Stack>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={mobile ? { pb: 'calc(8px + env(safe-area-inset-bottom))' } : undefined}>
           <Button onClick={onClose} disabled={saving}>ביטול</Button>
           <Button type="submit" variant="contained" disabled={saving}>{saving ? 'שומר…' : 'שמירה'}</Button>
         </DialogActions>

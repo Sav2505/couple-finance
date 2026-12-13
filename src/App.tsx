@@ -203,6 +203,8 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
           key={editingWallet?.id ?? 'new-wallet'}
           open={formOpen}
           wallet={editingWallet}
+          partnerOneName={settings.partnerOneName}
+          partnerTwoName={settings.partnerTwoName}
           saving={saving}
           onClose={() => { setFormOpen(false); setEditingWallet(null); }}
           onSubmit={handleSaveWallet}
@@ -228,6 +230,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
       <WithdrawalCheckDialog
         open={withdrawalCheckOpen}
         wallets={wallets}
+        settings={settings}
         currency={settings.currency}
         onClose={() => setWithdrawalCheckOpen(false)}
       />

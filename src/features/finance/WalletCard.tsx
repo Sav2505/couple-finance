@@ -5,6 +5,7 @@ import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined
 import type { AppSettings, Wallet } from '@/types/finance';
 import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
 import { formatDate, formatMoney } from '@/utils/format';
+import { getOwnerLabel, getWalletDisplayName } from '@/utils/wallet';
 import { WalletIcon } from './WalletIcon';
 import { WalletDeleteDialog } from './WalletDeleteDialog';
 
@@ -18,14 +19,9 @@ interface WalletCardProps {
     deleting: boolean;
 }
 
-export function getOwnerLabel(owner: Wallet['owner'], settings: AppSettings): string {
-    if (owner === 'shared') return 'משותף';
-    if (owner === 'partnerOne') return settings.partnerOneName.trim() || 'בן/בת זוג 1';
-    return settings.partnerTwoName.trim() || 'בן/בת זוג 2';
-}
-
 export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, onDelete, deleting }: WalletCardProps) {
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const displayName = getWalletDisplayName(wallet, settings);
     const typeLabel = wallet.type === 'other' && wallet.customType
         ? wallet.customType
         : walletTypeLabels[wallet.type];
@@ -34,17 +30,19 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, o
 
     return (
         <Card className="wallet-card" variant="outlined">
-            <CardActionArea className="wallet-card__main" onClick={() => onOpen(wallet)} aria-label={`פרטי ${wallet.name}`}>
+            <CardActionArea className="wallet-card__main" onClick={() => onOpen(wallet)} aria-label={`פרטי ${displayName}`}>
                 <Box className="wallet-card__icon">
                     <WalletIcon type={wallet.type} />
                 </Box>
                 <Box className="wallet-card__body">
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
                         <Box minWidth={0}>
-                            <Typography className="wallet-card__name" component="h3">{wallet.name}</Typography>
-                            <Typography className="wallet-card__meta">
-                                {typeLabel} · {getOwnerLabel(wallet.owner, settings)}
-                            </Typography>
+                            <Typography className="wallet-card__name" component="h3">{displayName}</Typography>
+                            {wallet.name.trim() && (
+                                <Typography className="wallet-card__meta">
+                                    {typeLabel} · {getOwnerLabel(wallet.owner, settings)}
+                                </Typography>
+                            )}
                             {companyAndTrack && <Typography className="wallet-card__meta">{companyAndTrack}</Typography>}
                         </Box>
                         <Typography className="wallet-card__balance" dir="ltr">
@@ -60,7 +58,7 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, o
                 <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => onEdit(wallet)}>עריכה</Button>
                 <Tooltip title="מחיקת קופה">
                     <IconButton
-                        aria-label={`מחיקת ${wallet.name}`}
+                        aria-label={`מחיקת ${displayName}`}
                         color="error"
                         onClick={() => setConfirmDeleteOpen(true)}
                         disabled={deleting}
@@ -72,6 +70,7 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, o
             </CardActions>
             <WalletDeleteDialog
                 wallet={wallet}
+                            displayName={displayName}
                 open={confirmDeleteOpen}
                 deleting={deleting}
                 onClose={() => setConfirmDeleteOpen(false)}

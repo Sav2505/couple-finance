@@ -17,7 +17,7 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import type { AppSettings, Wallet, WalletHistory } from '@/types/finance';
 import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format';
-import { getOwnerLabel } from './WalletCard';
+import { getOwnerLabel, getWalletDisplayName } from '@/utils/wallet';
 import { WalletIcon } from './WalletIcon';
 import { WalletDeleteDialog } from './WalletDeleteDialog';
 
@@ -48,6 +48,7 @@ export function WalletDetailsDrawer({
   const typeLabel = wallet?.type === 'other' && wallet.customType
     ? wallet.customType
     : wallet ? walletTypeLabels[wallet.type] : '';
+  const displayName = wallet ? getWalletDisplayName(wallet, settings) : '';
   const entries = history
     .filter((entry) => entry.walletId === wallet?.id)
     .sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
@@ -74,8 +75,8 @@ export function WalletDetailsDrawer({
               <Box className="wallet-details__heading">
                 <Box className="wallet-card__icon"><WalletIcon type={wallet.type} /></Box>
                 <Box minWidth={0}>
-                  <Typography variant="h5" component="h2">{wallet.name}</Typography>
-                  <Typography color="text.secondary">{typeLabel}</Typography>
+                  <Typography variant="h5" component="h2">{displayName}</Typography>
+                  {wallet.name.trim() && <Typography color="text.secondary">{typeLabel}</Typography>}
                 </Box>
               </Box>
               <IconButton aria-label="סגירה" onClick={onClose}><CloseOutlinedIcon /></IconButton>
@@ -144,6 +145,7 @@ export function WalletDetailsDrawer({
 
       <WalletDeleteDialog
         wallet={wallet}
+        displayName={displayName}
         open={confirmDelete}
         deleting={saving}
         onClose={() => setConfirmDelete(false)}
