@@ -721,6 +721,42 @@ select {
   font-size: 14px !important;
 }
 
+.planning-expenses-heading,
+.planning-expense__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planning-expense {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.planning-expense__heading h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.planning-expense__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.planning-expense__notes {
+  grid-column: 1 / -1;
+}
+
+.planning-expenses-note {
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+}
+
 .planning-wallets,
 .planning-result-list {
   border-top: 1px solid var(--line);
@@ -1059,6 +1095,10 @@ select {
 
   .planning-wallet__name {
     grid-column: 1 / -1;
+  }
+
+  .planning-expense__fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .wallet-details-drawer.MuiDrawer-paper {

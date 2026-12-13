@@ -46,3 +46,34 @@ test('projects for the chosen duration and includes the final partial year', () 
   assert.deepEqual(selectProjectionPeriods(calculateProjection([wallet], 24), 'yearly').map(({ month }) => month), [12, 24]);
   assert.deepEqual(selectProjectionPeriods(calculateProjection([wallet], 6), 'yearly').map(({ month }) => month), [6]);
 });
+
+test('deducts planned expenses in their month and compounds the remaining balance', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 12, monthlyContribution: 0, isPension: false },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 0, isPension: true },
+  ], 3, [
+    { walletId: 1, amount: 100, date: '2026-02-20' },
+    { walletId: 1, amount: 50, date: '2026-02-25' },
+    { walletId: 2, amount: 100, date: '2026-03-01' },
+    { walletId: 1, amount: 999, date: '2026-01-01' },
+    { walletId: 1, amount: 999, date: '2026-05-01' },
+  ], new Date(2026, 0, 15));
+  assert.equal(projection[0].total, 1000);
+  assert.equal(projection[1].total, 860);
+  assert.equal(projection[2].total, 868.6);
+  assert.equal(projection[2].pensionTotal, 400);
+  assert.ok(Math.abs(projection[3].total - 877.286) < 1e-9);
+});
+
+test('includes upcoming expenses in the current month and ignores invalid dates or missing wallets', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false },
+  ], 1, [
+    { walletId: 1, amount: 100, date: '2026-01-15' },
+    { walletId: 1, amount: 50, date: '2026-01-31' },
+    { walletId: 1, amount: 200, date: '2026-02-30' },
+    { walletId: 2, amount: 300, date: '2026-01-20' },
+  ], new Date(2026, 0, 15));
+  assert.equal(projection[0].total, 850);
+  assert.equal(projection[1].total, 850);
+});

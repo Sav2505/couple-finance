@@ -15,8 +15,15 @@ export interface ProjectionMonth {
   pensionTotal: number;
 }
 
-export function calculateProjection(wallets: ProjectionWallet[], months = 60): ProjectionMonth[] {
+export interface ProjectionExpense {
+  walletId: number;
+  amount: number;
+  date: string;
+}
+
+export function calculateProjection(wallets: ProjectionWallet[], months = 60, expenses: ProjectionExpense[] = [], startDate = new Date()): ProjectionMonth[] {
   let balances = Object.fromEntries(wallets.map((wallet) => [wallet.id, wallet.balance]));
+  const today = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   return Array.from({ length: months + 1 }, (_, month) => {
     if (month > 0) {
       balances = Object.fromEntries(wallets.map((wallet) => [
@@ -24,6 +31,16 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60): P
         balances[wallet.id] * (1 + (wallet.annualReturn - (wallet.managementFeeFromBalance ?? 0)) / 1200)
           + wallet.monthlyContribution * (1 - (wallet.managementFeeFromDeposit ?? 0) / 100),
       ]));
+    }
+    for (const expense of expenses) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expense.date);
+      if (!match || !(expense.walletId in balances)) continue;
+      const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      if (date.getFullYear() !== Number(match[1]) || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[3])) continue;
+      const expenseMonth = (date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth();
+      if (date >= today && expenseMonth === month) {
+        balances[expense.walletId] -= expense.amount;
+      }
     }
     return {
       month,

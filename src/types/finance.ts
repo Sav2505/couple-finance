@@ -59,6 +59,16 @@ export interface PlanningSettings {
   monthlyExpenses: number;
   forecastPeriod?: { value: number; unit: 'months' | 'years' };
   wallets: Record<number, { annualReturn?: number; monthlyContribution: number }>;
+  plannedExpenses?: PlannedExpense[];
+}
+
+export interface PlannedExpense {
+  id: string;
+  reason: string;
+  amount: number;
+  date: string;
+  walletId: number;
+  notes?: string;
 }
 
 export type WalletInput = Omit<Wallet, 'id' | 'createdAt' | 'updatedAt'>;
