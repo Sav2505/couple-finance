@@ -2,10 +2,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const jsonServer = require('json-server');
 
-const seedFile = path.join(__dirname, 'db.json');
+const seedFile = path.join(__dirname, 'db.example.json');
 const databaseFile = process.env.DB_FILE
   ? path.resolve(process.env.DB_FILE)
-  : seedFile;
+  : path.join(__dirname, 'db.json');
 const distDirectory = path.join(__dirname, '..', 'dist');
 const indexFile = path.join(distDirectory, 'index.html');
 

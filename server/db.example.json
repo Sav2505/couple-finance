@@ -1,0 +1,13 @@
+{
+  "wallets": [],
+  "history": [],
+  "settings": [
+    {
+      "id": 1,
+      "partnerOneName": "",
+      "partnerTwoName": "",
+      "currency": "ILS",
+      "updatedAt": null
+    }
+  ]
+}
