@@ -3,7 +3,6 @@ export interface ProjectionWallet {
   balance: number;
   annualReturn: number;
   monthlyContribution: number;
-  externalContribution?: number;
   isPension: boolean;
   includeInTotal?: boolean;
   isChecking?: boolean;
@@ -49,15 +48,10 @@ export function projectionDate(startDate: Date, month: number): Date {
 }
 
 export function calculateProjection(wallets: ProjectionWallet[], months = 60, expenses: ProjectionExpense[] = [], startDate = new Date(), monthlyBudget?: ProjectionMonthlyBudget): ProjectionMonth[] {
-  if (wallets.some((wallet) => !Number.isFinite(wallet.externalContribution ?? 0)
-    || (wallet.externalContribution ?? 0) < 0 || (wallet.externalContribution ?? 0) > wallet.monthlyContribution)) {
-    throw new Error('External contribution must be between zero and the total contribution');
-  }
   let balances = Object.fromEntries(wallets.map((wallet) => [wallet.id, wallet.balance]));
   const today = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const checkingWallet = wallets.find((wallet) => wallet.isChecking);
-  const monthlyContributions = wallets.reduce((sum, wallet) => sum + wallet.monthlyContribution - (wallet.externalContribution ?? 0), 0);
-  if (monthlyBudget && !checkingWallet && (monthlyBudget.income !== 0 || monthlyBudget.expenses !== 0 || monthlyContributions !== 0)) {
+  if (monthlyBudget && !checkingWallet && (monthlyBudget.income !== 0 || monthlyBudget.expenses !== 0)) {
     throw new Error('A checking wallet is required for recurring cash flow');
   }
   return Array.from({ length: months + 1 }, (_, month) => {
@@ -68,7 +62,7 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60, ex
           + wallet.monthlyContribution * (1 - (wallet.managementFeeFromDeposit ?? 0) / 100),
       ]));
       if (checkingWallet && monthlyBudget) {
-        balances[checkingWallet.id] += monthlyBudget.income - monthlyBudget.expenses - monthlyContributions;
+        balances[checkingWallet.id] += monthlyBudget.income - monthlyBudget.expenses;
       }
       const periodEnd = projectionDate(today, month);
       const previousEnd = projectionDate(today, month - 1);

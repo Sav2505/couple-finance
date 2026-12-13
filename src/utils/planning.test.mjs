@@ -8,7 +8,7 @@ test('updating a wallet synchronizes its contribution without losing other plann
   const updated = walletPlanningUpdate(planning, { id: 1 }, 300, 6);
   assert.deepEqual(updated, { ...planning, wallets: { 1: { monthlyContribution: 300, externalContribution: 50, annualReturn: 6 } } });
   assert.equal(walletPlanningUpdate(updated, { id: 1 }, 300, 6), undefined);
-  assert.throws(() => walletPlanningUpdate(updated, { id: 1 }, 40, 6), /הפקדה החיצונית/);
+  assert.equal(walletPlanningUpdate(updated, { id: 1 }, 40, 6).wallets[1].monthlyContribution, 40);
 });
 
 test('a newly configured return uses the newly entered contribution', () => {

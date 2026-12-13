@@ -7,9 +7,6 @@ export function walletPlanningUpdate(
   annualReturn: number | undefined,
 ): PlanningSettings | undefined {
   const plannedWallet = planning?.wallets?.[wallet.id];
-  if ((plannedWallet?.externalContribution ?? 0) > (monthlyContribution ?? 0)) {
-    throw new Error('ההפקדה החודשית אינה יכולה להיות נמוכה מההפקדה החיצונית שהוגדרה בתכנון.');
-  }
   if (annualReturn === plannedWallet?.annualReturn
     && (!plannedWallet || (monthlyContribution ?? 0) === plannedWallet.monthlyContribution)) return undefined;
   const current = planning ?? { monthlyIncome: 0, monthlyExpenses: 0, wallets: {} };
