@@ -171,7 +171,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
 
       {result && wallets.length > 0 && (
         <section className="planning-section planning-results">
-          <Typography variant="h2" component="h2">התחזית לפי קופה</Typography>
+          <Typography variant="h2" component="h2">התחזית לפי קופה{periodLabel && <Box component="span" sx={{ fontWeight: 400 }}> - בעוד {periodLabel}</Box>}</Typography>
           <Box className="planning-result-list">
             {wallets.map((wallet) => <Box className="planning-result-row" key={wallet.id}><Typography>{getWalletTypeOwnerLabel(wallet, settings)}</Typography><strong dir="ltr">{formatMoney(result.balances[wallet.id], currency)}</strong></Box>)}
           </Box>
