@@ -8,6 +8,7 @@ export const walletTypes = [
   'providentFund',
   'investmentProvidentFund',
   'pensionFund',
+  'pensionSavings',
   'investmentPortfolio',
   'cash',
   'other',
@@ -15,7 +16,7 @@ export const walletTypes = [
 
 export type WalletType = (typeof walletTypes)[number];
 export type WalletOwner = 'shared' | 'partnerOne' | 'partnerTwo';
-export type WalletLiquidity = 'immediate' | 'daily' | 'weekly' | 'monthly';
+export type WalletLiquidity = 'immediate' | 'daily' | 'weekly' | 'monthly' | 'other';
 
 export interface Wallet {
   id: number;

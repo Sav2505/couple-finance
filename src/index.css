@@ -427,6 +427,15 @@ select {
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
+.wallet-card--pension.MuiCard-root {
+  border-color: #d7e1da;
+  background: #f7faf7;
+}
+
+.pension-section {
+  margin-top: 24px;
+}
+
 .wallet-card.MuiCard-root:hover {
   border-color: #c8d8cc;
   box-shadow: 0 9px 24px rgba(27, 49, 37, 0.075);

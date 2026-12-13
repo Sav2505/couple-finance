@@ -35,7 +35,9 @@ export function FinancePage({
   deleting,
   onCheckWithdrawal,
 }: FinancePageProps) {
-  const total = wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+  const regularWallets = wallets.filter((wallet) => wallet.type !== 'pensionFund');
+  const pensionWallets = wallets.filter((wallet) => wallet.type === 'pensionFund');
+  const total = regularWallets.reduce((sum, wallet) => sum + wallet.balance, 0);
 
   return (
     <Box className="page-content">
@@ -45,7 +47,8 @@ export function FinancePage({
           <Typography className="summary-panel__title" component="h1">סך כל הכסף שלנו</Typography>
           <Typography className="summary-panel__total" dir="ltr">{formatMoney(total, settings.currency)}</Typography>
           <Typography className="summary-panel__caption">
-            {wallets.length === 1 ? 'קופה אחת רשומה' : `${wallets.length} קופות רשומות`}
+            {regularWallets.length === 1 ? 'קופה אחת רשומה' : `${regularWallets.length} קופות רשומות`}
+            {pensionWallets.length > 0 && ' · לא כולל קרנות פנסיה'}
           </Typography>
           {wallets.length > 0 && (
             <Button
@@ -93,20 +96,48 @@ export function FinancePage({
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={onAdd}>הוספת קופה ראשונה</Button>
         </Box>
       ) : (
-        <Stack spacing={1.25} className="wallet-list">
-          {wallets.map((wallet) => (
-            <WalletCard
-              key={wallet.id}
-              wallet={wallet}
-              settings={settings}
-              onOpen={onOpen}
-              onEdit={onEdit}
-              onQuickBalance={onQuickBalance}
-              onDelete={onDelete}
-              deleting={deleting}
-            />
-          ))}
-        </Stack>
+        <>
+          {regularWallets.length > 0 && (
+            <Stack spacing={1.25} className="wallet-list">
+              {regularWallets.map((wallet) => (
+                <WalletCard
+                  key={wallet.id}
+                  wallet={wallet}
+                  settings={settings}
+                  onOpen={onOpen}
+                  onEdit={onEdit}
+                  onQuickBalance={onQuickBalance}
+                  onDelete={onDelete}
+                  deleting={deleting}
+                />
+              ))}
+            </Stack>
+          )}
+          {pensionWallets.length > 0 && (
+            <Box className="pension-section">
+              <Box className="section-heading">
+                <Box>
+                  <Typography variant="h2" component="h2">קרנות פנסיה</Typography>
+                  <Typography color="text.secondary">נכסים פנסיוניים, לא נכללים בסכום הכספי הכולל</Typography>
+                </Box>
+              </Box>
+              <Stack spacing={1.25} className="wallet-list">
+                {pensionWallets.map((wallet) => (
+                  <WalletCard
+                    key={wallet.id}
+                    wallet={wallet}
+                    settings={settings}
+                    onOpen={onOpen}
+                    onEdit={onEdit}
+                    onQuickBalance={onQuickBalance}
+                    onDelete={onDelete}
+                    deleting={deleting}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+        </>
       )}
     </Box>
   );

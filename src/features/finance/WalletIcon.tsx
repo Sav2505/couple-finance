@@ -17,6 +17,7 @@ const icons = {
   providentFund: BusinessCenterOutlinedIcon,
   investmentProvidentFund: ShowChartOutlinedIcon,
   pensionFund: BusinessCenterOutlinedIcon,
+  pensionSavings: SavingsOutlinedIcon,
   investmentPortfolio: ShowChartOutlinedIcon,
   cash: LocalAtmOutlinedIcon,
   other: AccountBalanceWalletOutlinedIcon,

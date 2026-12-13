@@ -83,7 +83,7 @@ export function WithdrawalCheckDialog({ open, wallets, settings, currency, onClo
 
               {plan.excludedWalletCount > 0 && (
                 <Alert severity="info" sx={{ mt: 1.5 }}>
-                  {plan.excludedWalletCount === 1 ? 'קופה אחת ללא נזילות מוגדרת לא נכללה.' : `${plan.excludedWalletCount} קופות ללא נזילות מוגדרת לא נכללו.`}
+                  {plan.excludedWalletCount === 1 ? 'קופה אחת ללא נזילות זמינה לא נכללה.' : `${plan.excludedWalletCount} קופות ללא נזילות זמינה לא נכללו.`}
                 </Alert>
               )}
 

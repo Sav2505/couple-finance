@@ -10,6 +10,7 @@ export const walletTypeLabels: Record<WalletType, string> = {
   providentFund: 'קופת גמל',
   investmentProvidentFund: 'קופת גמל להשקעה',
   pensionFund: 'קרן פנסיה',
+  pensionSavings: 'חיסכון פנסיוני',
   investmentPortfolio: 'תיק השקעות',
   cash: 'מזומן',
   other: 'אחר',
@@ -29,6 +30,7 @@ export const walletLiquidityLabels: Record<WalletLiquidity, string> = {
   daily: 'יומית',
   weekly: 'שבועית',
   monthly: 'חודשית',
+  other: 'אחר',
 };
 
 export const walletLiquidityOptions = Object.entries(walletLiquidityLabels) as [WalletLiquidity, string][];
@@ -42,7 +44,8 @@ export const walletTypeDefaultLiquidity: Record<WalletType, WalletLiquidity> = {
   studyFund: 'daily',
   providentFund: 'daily',
   investmentProvidentFund: 'daily',
-  pensionFund: 'monthly',
+  pensionFund: 'other',
+  pensionSavings: 'daily',
   investmentPortfolio: 'daily',
   cash: 'immediate',
   other: 'monthly',

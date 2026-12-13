@@ -46,7 +46,7 @@ function makeInitialValues(wallet: Wallet | null): WalletInput {
 export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, saving, onClose, onSubmit }: WalletFormDialogProps) {
   const [values, setValues] = useState(() => makeInitialValues(wallet));
   const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(
-    wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
+    wallet?.type === 'pensionFund' ? 'other' : wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
   );
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
   const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
@@ -169,6 +169,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
               label="נזילות"
               value={liquidity}
               onChange={(event) => setLiquidity(event.target.value as WalletLiquidity)}
+              disabled={values.type === 'pensionFund'}
               required
             >
               <MenuItem value="" disabled>בחירת נזילות</MenuItem>

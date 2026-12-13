@@ -26,10 +26,12 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, o
         ? wallet.customType
         : walletTypeLabels[wallet.type];
     const companyAndTrack = [wallet.company, wallet.track].filter(Boolean).join(' · ');
-    const liquidityLabel = wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה';
+    const liquidityLabel = wallet.type === 'pensionFund'
+        ? walletLiquidityLabels.other
+        : wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה';
 
     return (
-        <Card className="wallet-card" variant="outlined">
+        <Card className={`wallet-card${wallet.type === 'pensionFund' ? ' wallet-card--pension' : ''}`} variant="outlined">
             <CardActionArea className="wallet-card__main" onClick={() => onOpen(wallet)} aria-label={`פרטי ${displayName}`}>
                 <Box className="wallet-card__icon">
                     <WalletIcon type={wallet.type} />

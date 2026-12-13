@@ -96,7 +96,7 @@ export function WalletDetailsDrawer({
             <Divider />
             <Stack spacing={1.5} className="wallet-details__fields">
               <Detail label="בעלות" value={getOwnerLabel(wallet.owner, settings)} />
-              <Detail label="נזילות" value={wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה'} />
+              <Detail label="נזילות" value={wallet.type === 'pensionFund' ? walletLiquidityLabels.other : wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה'} />
               <Detail label="שם חברה / גוף מנהל" value={wallet.company || 'לא הוגדר'} />
               <Detail label="מסלול" value={wallet.track || 'לא הוגדר'} />
               <Detail label="הפקדה חודשית" value={wallet.monthlyContribution === undefined ? 'לא הוגדרה' : formatMoney(wallet.monthlyContribution, settings.currency)} />

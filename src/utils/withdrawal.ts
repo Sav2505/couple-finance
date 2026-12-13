@@ -5,6 +5,7 @@ const liquidityPriority: Record<WalletLiquidity, number> = {
   daily: 1,
   weekly: 2,
   monthly: 3,
+  other: 4,
 };
 
 export interface WithdrawalAllocation {
@@ -26,7 +27,11 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[]):
   const requestedCents = Math.round(requestedAmount * 100);
   const eligibleWallets = wallets
     .filter((wallet): wallet is Wallet & { liquidity: WalletLiquidity } =>
-      Boolean(wallet.liquidity) && Number.isFinite(wallet.balance) && wallet.balance > 0)
+      wallet.type !== 'pensionFund'
+      && wallet.liquidity !== 'other'
+      && Boolean(wallet.liquidity)
+      && Number.isFinite(wallet.balance)
+      && wallet.balance > 0)
     .sort((first, second) =>
       liquidityPriority[first.liquidity] - liquidityPriority[second.liquidity]
       || second.balance - first.balance,
@@ -49,6 +54,7 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[]):
     remainingAmount: Math.max(remainingCents, 0) / 100,
     liquidity: remainingCents <= 0 ? allocations.at(-1)?.liquidity ?? null : null,
     allocations,
-    excludedWalletCount: wallets.filter((wallet) => wallet.balance > 0 && !wallet.liquidity).length,
+    excludedWalletCount: wallets.filter((wallet) => wallet.balance > 0
+      && (wallet.type === 'pensionFund' || !wallet.liquidity || wallet.liquidity === 'other')).length,
   };
 }
