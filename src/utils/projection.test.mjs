@@ -77,3 +77,20 @@ test('includes upcoming expenses in the current month and ignores invalid dates 
   assert.equal(projection[0].total, 850);
   assert.equal(projection[1].total, 850);
 });
+
+test('adds expected income to the chosen wallet in its month and compounds it thereafter', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 12, monthlyContribution: 0, isPension: false },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 0, isPension: true },
+  ], 2, [
+    { walletId: 1, amount: 100, date: '2026-02-20', kind: 'income' },
+    { walletId: 1, amount: 50, date: '2026-02-25' },
+    { walletId: 2, amount: 200, date: '2026-01-20', kind: 'income' },
+    { walletId: 1, amount: 999, date: '2026-01-01', kind: 'income' },
+    { walletId: 1, amount: 999, date: '2026-04-01', kind: 'income' },
+  ], new Date(2026, 0, 15));
+  assert.equal(projection[0].total, 1000);
+  assert.equal(projection[0].pensionTotal, 700);
+  assert.equal(projection[1].total, 1060);
+  assert.equal(projection[2].total, 1070.6);
+});

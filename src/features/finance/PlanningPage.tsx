@@ -17,7 +17,7 @@ interface PlanningPageProps {
 }
 
 type WalletFields = Record<number, { annualReturn: string; monthlyContribution: string }>;
-type ExpenseFields = { id: string; reason: string; amount: string; date: string; walletId: string; notes: string };
+type PlannedEntryFields = { id: string; reason: string; amount: string; date: string; walletId: string; notes: string };
 
 function validNumber(value: string, min: number, max: number) {
   return value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
@@ -32,18 +32,22 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     annualReturn: String(settings.planning?.wallets?.[wallet.id]?.annualReturn ?? 0),
     monthlyContribution: String(settings.planning?.wallets?.[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0),
   }])));
-  const [plannedExpenses, setPlannedExpenses] = useState<ExpenseFields[]>(() => (settings.planning?.plannedExpenses ?? []).map((expense) => ({
+  const [plannedExpenses, setPlannedExpenses] = useState<PlannedEntryFields[]>(() => (settings.planning?.plannedExpenses ?? []).map((expense) => ({
     ...expense, amount: String(expense.amount), walletId: String(expense.walletId), notes: expense.notes ?? '',
+  })));
+  const [plannedIncomes, setPlannedIncomes] = useState<PlannedEntryFields[]>(() => (settings.planning?.plannedIncomes ?? []).map((item) => ({
+    id: item.id, reason: item.source, amount: String(item.amount), date: item.date, walletId: String(item.walletId), notes: item.notes ?? '',
   })));
   const [showMonths, setShowMonths] = useState(false);
   const [breakdown, setBreakdown] = useState<'monthly' | 'yearly'>('monthly');
   const [saved, setSaved] = useState(false);
   const currency = settings.currency;
   const amountValid = (value: string) => validNumber(value, 0, 1_000_000_000_000);
-  const expenseValid = (expense: ExpenseFields) => expense.reason.trim() !== '' && validNumber(expense.amount, 0.01, 1_000_000_000_000)
-    && /^\d{4}-\d{2}-\d{2}$/.test(expense.date) && !Number.isNaN(Date.parse(expense.date))
-    && wallets.some((wallet) => String(wallet.id) === expense.walletId);
-  const expensesValid = plannedExpenses.every(expenseValid);
+  const entryValid = (item: PlannedEntryFields) => item.reason.trim() !== '' && validNumber(item.amount, 0.01, 1_000_000_000_000)
+    && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && !Number.isNaN(Date.parse(item.date))
+    && wallets.some((wallet) => String(wallet.id) === item.walletId);
+  const expensesValid = plannedExpenses.every(entryValid);
+  const incomesValid = plannedIncomes.every(entryValid);
   const periodValid = validNumber(period, 1, periodUnit === 'years' ? 50 : 600) && Number.isInteger(Number(period));
   const forecastMonths = Number(period) * (periodUnit === 'years' ? 12 : 1);
   const fieldsValid = amountValid(income) && amountValid(expenses) && wallets.every((wallet) => {
@@ -52,7 +56,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   });
   const available = Number(income) - Number(expenses);
   const allocated = wallets.reduce((sum, wallet) => sum + Number(walletFields[wallet.id]?.monthlyContribution || 0), 0);
-  const projection = fieldsValid && periodValid && expensesValid ? calculateProjection(wallets.map((wallet) => ({
+  const projection = fieldsValid && periodValid && expensesValid && incomesValid ? calculateProjection(wallets.map((wallet) => ({
     id: wallet.id,
     balance: wallet.balance,
     isPension: wallet.type === 'pensionFund',
@@ -60,7 +64,10 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
     managementFeeFromBalance: wallet.managementFeeFromBalance,
     managementFeeFromDeposit: wallet.managementFeeFromDeposit,
-  })), forecastMonths, plannedExpenses.map((expense) => ({ walletId: Number(expense.walletId), amount: Number(expense.amount), date: expense.date }))) : null;
+  })), forecastMonths, [
+    ...plannedExpenses.map((expense) => ({ walletId: Number(expense.walletId), amount: Number(expense.amount), date: expense.date })),
+    ...plannedIncomes.map((item) => ({ walletId: Number(item.walletId), amount: Number(item.amount), date: item.date, kind: 'income' as const })),
+  ]) : null;
   const result = projection?.[forecastMonths];
   const periodLabel = periodValid
     ? periodUnit === 'years'
@@ -73,14 +80,19 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     setSaved(false);
   }
 
-  function updateExpense(id: string, field: keyof Omit<ExpenseFields, 'id'>, value: string) {
+  function updateExpense(id: string, field: keyof Omit<PlannedEntryFields, 'id'>, value: string) {
     setPlannedExpenses((current) => current.map((expense) => expense.id === id ? { ...expense, [field]: value } : expense));
+    setSaved(false);
+  }
+
+  function updateIncome(id: string, field: keyof Omit<PlannedEntryFields, 'id'>, value: string) {
+    setPlannedIncomes((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item));
     setSaved(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!fieldsValid || !periodValid || !expensesValid) return;
+    if (!fieldsValid || !periodValid || !expensesValid || !incomesValid) return;
     const planning: PlanningSettings = {
       monthlyIncome: Number(income),
       monthlyExpenses: Number(expenses),
@@ -92,6 +104,10 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
       plannedExpenses: plannedExpenses.map((expense) => ({
         id: expense.id, reason: expense.reason.trim(), amount: Number(expense.amount), date: expense.date,
         walletId: Number(expense.walletId), notes: expense.notes.trim() || undefined,
+      })),
+      plannedIncomes: plannedIncomes.map((item) => ({
+        id: item.id, source: item.reason.trim(), amount: Number(item.amount), date: item.date,
+        walletId: Number(item.walletId), notes: item.notes.trim() || undefined,
       })),
     };
     setSaved(await onSave(planning));
@@ -186,6 +202,38 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
 
         <section className="planning-section">
           <Box className="planning-expenses-heading">
+            <Typography variant="h2" component="h2">הכנסות צפויות</Typography>
+            <Button type="button" size="small" startIcon={<AddOutlinedIcon />} disabled={wallets.length === 0} onClick={() => {
+              setPlannedIncomes((current) => [...current, { id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
+              setSaved(false);
+            }}>הוספת הכנסה</Button>
+          </Box>
+          {plannedIncomes.length === 0 && <Typography color="text.secondary">{wallets.length ? 'לא נוספו הכנסות צפויות.' : 'יש להוסיף קופה כדי לתכנן הכנסה.'}</Typography>}
+          {plannedIncomes.map((item, index) => (
+            <Box className="planning-expense" key={item.id}>
+              <Box className="planning-expense__heading">
+                <Typography component="h3">{item.reason.trim() || `הכנסה ${index + 1}`}</Typography>
+                <Tooltip title="מחיקת הכנסה"><IconButton type="button" aria-label={`מחיקת ${item.reason.trim() || `הכנסה ${index + 1}`}`} onClick={() => {
+                  setPlannedIncomes((current) => current.filter((entry) => entry.id !== item.id));
+                  setSaved(false);
+                }}><DeleteOutlineIcon /></IconButton></Tooltip>
+              </Box>
+              <Box className="planning-expense__fields">
+                <TextField label="מקור ההכנסה" placeholder="למשל מענק או מתנה" size="small" value={item.reason} onChange={(event) => updateIncome(item.id, 'reason', event.target.value)} required inputProps={{ 'aria-label': `מקור הכנסה ${index + 1}` }} />
+                <TextField label="סכום" type="number" size="small" value={item.amount} onChange={(event) => updateIncome(item.id, 'amount', event.target.value)} required error={item.amount !== '' && !validNumber(item.amount, 0.01, 1_000_000_000_000)} inputProps={{ min: 0.01, max: 1_000_000_000_000, step: 'any', 'aria-label': `סכום הכנסה ${index + 1}` }} />
+                <TextField label="תאריך ההכנסה" type="date" size="small" value={item.date} onChange={(event) => updateIncome(item.id, 'date', event.target.value)} required InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `תאריך הכנסה ${index + 1}` }} />
+                <TextField select label="קופה לקבלת ההכנסה" size="small" value={wallets.some((wallet) => String(wallet.id) === item.walletId) ? item.walletId : ''} onChange={(event) => updateIncome(item.id, 'walletId', event.target.value)} required error={!wallets.some((wallet) => String(wallet.id) === item.walletId)} helperText={!wallets.some((wallet) => String(wallet.id) === item.walletId) ? 'יש לבחור קופה קיימת' : undefined} SelectProps={{ inputProps: { 'aria-label': `קופה לקבלת הכנסה ${index + 1}` } }}>
+                  {wallets.map((wallet) => <MenuItem key={wallet.id} value={String(wallet.id)}>{getWalletTypeOwnerLabel(wallet, settings)}</MenuItem>)}
+                </TextField>
+                <TextField className="planning-expense__notes" label="הערה (לא חובה)" size="small" value={item.notes} onChange={(event) => updateIncome(item.id, 'notes', event.target.value)} inputProps={{ 'aria-label': `הערה להכנסה ${index + 1}` }} />
+              </Box>
+            </Box>
+          ))}
+          {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">ההכנסות מתווספות לקופה בחודש שנבחר. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
+        </section>
+
+        <section className="planning-section">
+          <Box className="planning-expenses-heading">
             <Typography variant="h2" component="h2">הוצאות ידועות</Typography>
             <Button type="button" size="small" startIcon={<AddOutlinedIcon />} disabled={wallets.length === 0} onClick={() => {
               setPlannedExpenses((current) => [...current, { id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
@@ -217,7 +265,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
         </section>
 
         <Box className="planning-actions">
-          <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={saving || !fieldsValid || !periodValid || !expensesValid}>{saving ? 'שומר…' : 'שמירת התכנון'}</Button>
+          <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={saving || !fieldsValid || !periodValid || !expensesValid || !incomesValid}>{saving ? 'שומר…' : 'שמירת התכנון'}</Button>
           {saved && <Typography color="success.main" role="status">התכנון נשמר</Typography>}
         </Box>
       </Box>

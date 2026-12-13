@@ -19,6 +19,7 @@ export interface ProjectionExpense {
   walletId: number;
   amount: number;
   date: string;
+  kind?: 'expense' | 'income';
 }
 
 export function calculateProjection(wallets: ProjectionWallet[], months = 60, expenses: ProjectionExpense[] = [], startDate = new Date()): ProjectionMonth[] {
@@ -39,7 +40,7 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60, ex
       if (date.getFullYear() !== Number(match[1]) || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[3])) continue;
       const expenseMonth = (date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth();
       if (date >= today && expenseMonth === month) {
-        balances[expense.walletId] -= expense.amount;
+        balances[expense.walletId] += expense.kind === 'income' ? expense.amount : -expense.amount;
       }
     }
     return {
