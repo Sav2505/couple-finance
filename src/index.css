@@ -651,6 +651,27 @@ select {
   max-width: 760px;
 }
 
+.planning-period {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.planning-period .MuiTextField-root {
+  width: 160px;
+}
+
+.planning-period .MuiToggleButton-root,
+.planning-breakdown-toggle .MuiToggleButton-root {
+  min-width: 76px;
+  min-height: 40px;
+}
+
+.planning-breakdown-toggle.MuiToggleButtonGroup-root {
+  margin-bottom: 12px;
+}
+
 .planning-summary {
   padding: 22px 24px;
   border-inline-start: 4px solid #769b64;

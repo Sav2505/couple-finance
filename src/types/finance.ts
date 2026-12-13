@@ -57,6 +57,7 @@ export interface AppSettings {
 export interface PlanningSettings {
   monthlyIncome: number;
   monthlyExpenses: number;
+  forecastPeriod?: { value: number; unit: 'months' | 'years' };
   wallets: Record<number, { annualReturn: number; monthlyContribution: number }>;
 }
 

@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Collapse, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Collapse, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import type { AppSettings, PlanningSettings, Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
-import { calculateProjection } from '@/utils/projection';
+import { calculateProjection, selectProjectionPeriods } from '@/utils/projection';
 import { getWalletTypeOwnerLabel } from '@/utils/wallet';
 
 interface PlanningPageProps {
@@ -23,28 +23,38 @@ function validNumber(value: string, min: number, max: number) {
 export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPageProps) {
   const [income, setIncome] = useState(String(settings.planning?.monthlyIncome ?? 0));
   const [expenses, setExpenses] = useState(String(settings.planning?.monthlyExpenses ?? 0));
+  const [period, setPeriod] = useState(String(settings.planning?.forecastPeriod?.value ?? 5));
+  const [periodUnit, setPeriodUnit] = useState<'months' | 'years'>(settings.planning?.forecastPeriod?.unit ?? 'years');
   const [walletFields, setWalletFields] = useState<WalletFields>(() => Object.fromEntries(wallets.map((wallet) => [wallet.id, {
     annualReturn: String(settings.planning?.wallets?.[wallet.id]?.annualReturn ?? 0),
     monthlyContribution: String(settings.planning?.wallets?.[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0),
   }])));
   const [showMonths, setShowMonths] = useState(false);
+  const [breakdown, setBreakdown] = useState<'monthly' | 'yearly'>('monthly');
   const [saved, setSaved] = useState(false);
   const currency = settings.currency;
   const amountValid = (value: string) => validNumber(value, 0, 1_000_000_000_000);
+  const periodValid = validNumber(period, 1, periodUnit === 'years' ? 50 : 600) && Number.isInteger(Number(period));
+  const forecastMonths = Number(period) * (periodUnit === 'years' ? 12 : 1);
   const fieldsValid = amountValid(income) && amountValid(expenses) && wallets.every((wallet) => {
     const fields = walletFields[wallet.id];
     return fields && amountValid(fields.monthlyContribution) && validNumber(fields.annualReturn, -100, 1000);
   });
   const available = Number(income) - Number(expenses);
   const allocated = wallets.reduce((sum, wallet) => sum + Number(walletFields[wallet.id]?.monthlyContribution || 0), 0);
-  const projection = fieldsValid ? calculateProjection(wallets.map((wallet) => ({
+  const projection = fieldsValid && periodValid ? calculateProjection(wallets.map((wallet) => ({
     id: wallet.id,
     balance: wallet.balance,
     isPension: wallet.type === 'pensionFund',
     annualReturn: Number(walletFields[wallet.id].annualReturn),
     monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
-  }))) : null;
-  const result = projection?.[60];
+  })), forecastMonths) : null;
+  const result = projection?.[forecastMonths];
+  const periodLabel = periodValid
+    ? periodUnit === 'years'
+      ? Number(period) === 1 ? 'שנה' : `${Number(period)} שנים`
+      : Number(period) === 1 ? 'חודש' : `${Number(period)} חודשים`
+    : null;
 
   function updateWallet(id: number, field: 'annualReturn' | 'monthlyContribution', value: string) {
     setWalletFields((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
@@ -53,10 +63,11 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!fieldsValid) return;
+    if (!fieldsValid || !periodValid) return;
     const planning: PlanningSettings = {
       monthlyIncome: Number(income),
       monthlyExpenses: Number(expenses),
+      forecastPeriod: { value: Number(period), unit: periodUnit },
       wallets: Object.fromEntries(wallets.map((wallet) => [wallet.id, {
         annualReturn: Number(walletFields[wallet.id].annualReturn),
         monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
@@ -76,11 +87,34 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     <Box className="page-content planning-page">
       <Box className="page-heading">
         <Typography variant="h1" component="h1">תכנון עתידי</Typography>
-        <Typography color="text.secondary">תחזית אישית לחמש השנים הקרובות</Typography>
+        <Typography color="text.secondary">תחזית אישית לפי התקופה שתבחרו</Typography>
+      </Box>
+
+      <Box className="planning-period">
+        <TextField
+          label="תקופת התחזית"
+          type="number"
+          size="small"
+          value={period}
+          onChange={(event) => { setPeriod(event.target.value); setSaved(false); }}
+          error={!periodValid}
+          helperText={!periodValid ? `יש להזין מספר שלם בין 1 ל־${periodUnit === 'years' ? 50 : 600}` : undefined}
+          inputProps={{ min: 1, max: periodUnit === 'years' ? 50 : 600, step: 1 }}
+        />
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={periodUnit}
+          onChange={(_event, unit: 'months' | 'years' | null) => { if (unit) { setPeriodUnit(unit); setSaved(false); } }}
+          aria-label="יחידת תקופת התחזית"
+        >
+          <ToggleButton value="years">שנים</ToggleButton>
+          <ToggleButton value="months">חודשים</ToggleButton>
+        </ToggleButtonGroup>
       </Box>
 
       <Box className="planning-summary" aria-live="polite">
-        <Typography className="planning-summary__label">הסכום המשוער בעוד 5 שנים</Typography>
+        <Typography className="planning-summary__label">{periodLabel ? `הסכום המשוער בעוד ${periodLabel}` : 'הסכום המשוער'}</Typography>
         <Typography className="planning-summary__amount" dir="ltr">{result ? formatMoney(result.total, currency) : '—'}</Typography>
         {wallets.some((wallet) => wallet.type === 'pensionFund') && result && (
           <Typography className="planning-summary__pension">פנסיה בנפרד: <span dir="ltr">{formatMoney(result.pensionTotal, currency)}</span></Typography>
@@ -130,7 +164,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
         </section>
 
         <Box className="planning-actions">
-          <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={saving || !fieldsValid}>{saving ? 'שומר…' : 'שמירת התכנון'}</Button>
+          <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={saving || !fieldsValid || !periodValid}>{saving ? 'שומר…' : 'שמירת התכנון'}</Button>
           {saved && <Typography color="success.main" role="status">התכנון נשמר</Typography>}
         </Box>
       </Box>
@@ -139,14 +173,18 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
         <section className="planning-section planning-results">
           <Typography variant="h2" component="h2">התחזית לפי קופה</Typography>
           <Box className="planning-result-list">
-            {wallets.map((wallet) => <Box className="planning-result-row" key={wallet.id}><Typography>{wallet.name || 'קופה ללא שם'}{wallet.type === 'pensionFund' ? ' · פנסיה' : ''}</Typography><strong dir="ltr">{formatMoney(result.balances[wallet.id], currency)}</strong></Box>)}
+            {wallets.map((wallet) => <Box className="planning-result-row" key={wallet.id}><Typography>{getWalletTypeOwnerLabel(wallet, settings)}</Typography><strong dir="ltr">{formatMoney(result.balances[wallet.id], currency)}</strong></Box>)}
           </Box>
-          <Button className="planning-expand" endIcon={<ExpandMoreOutlinedIcon />} aria-expanded={showMonths} onClick={() => setShowMonths(!showMonths)}>{showMonths ? 'הסתרת פירוט חודשי' : 'הצגת פירוט חודשי'}</Button>
+          <Button className="planning-expand" endIcon={<ExpandMoreOutlinedIcon />} aria-expanded={showMonths} onClick={() => setShowMonths(!showMonths)}>{showMonths ? 'הסתרת פירוט' : 'הצגת פירוט'}</Button>
           <Collapse in={showMonths}>
+            <ToggleButtonGroup exclusive size="small" value={breakdown} onChange={(_event, value: 'monthly' | 'yearly' | null) => { if (value) setBreakdown(value); }} aria-label="תדירות הפירוט" className="planning-breakdown-toggle">
+              <ToggleButton value="monthly">חודשי</ToggleButton>
+              <ToggleButton value="yearly">שנתי</ToggleButton>
+            </ToggleButtonGroup>
             <TableContainer className="planning-table">
-              <Table size="small" aria-label="תחזית חודשית">
-                <TableHead><TableRow><TableCell>חודש</TableCell><TableCell align="left">קופות</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left">פנסיה</TableCell>}</TableRow></TableHead>
-                <TableBody>{projection?.slice(1).map((month) => <TableRow key={month.month}><TableCell>{monthLabel(month.month)}</TableCell><TableCell align="left" dir="ltr">{formatMoney(month.total, currency)}</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left" dir="ltr">{formatMoney(month.pensionTotal, currency)}</TableCell>}</TableRow>)}</TableBody>
+              <Table size="small" aria-label={breakdown === 'monthly' ? 'תחזית חודשית' : 'תחזית שנתית'}>
+                <TableHead><TableRow><TableCell>מועד</TableCell><TableCell align="left">קופות</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left">פנסיה</TableCell>}</TableRow></TableHead>
+                <TableBody>{projection && selectProjectionPeriods(projection, breakdown).map((month) => <TableRow key={month.month}><TableCell>{monthLabel(month.month)}</TableCell><TableCell align="left" dir="ltr">{formatMoney(month.total, currency)}</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left" dir="ltr">{formatMoney(month.pensionTotal, currency)}</TableCell>}</TableRow>)}</TableBody>
               </Table>
             </TableContainer>
           </Collapse>

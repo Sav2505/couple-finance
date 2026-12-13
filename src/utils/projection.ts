@@ -30,3 +30,8 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60): P
     };
   });
 }
+
+export function selectProjectionPeriods(projection: ProjectionMonth[], interval: 'monthly' | 'yearly'): ProjectionMonth[] {
+  const lastMonth = projection.length - 1;
+  return projection.slice(1).filter(({ month }) => interval === 'monthly' || month % 12 === 0 || month === lastMonth);
+}
