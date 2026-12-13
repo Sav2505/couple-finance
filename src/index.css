@@ -400,8 +400,14 @@ select {
   transform: rotate(45deg);
 }
 
+.summary-panel__title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 15px;
+}
+
 .summary-panel__title {
-  margin-top: 15px !important;
   color: #f3f8f3;
   font-size: 18px !important;
   font-weight: 500 !important;

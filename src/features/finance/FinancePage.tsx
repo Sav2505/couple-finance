@@ -1,10 +1,36 @@
-import { Box, Button, CircularProgress, Skeleton, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import type { AppSettings, Wallet } from '@/types/finance';
+import { authTokenKey } from '@/services/api';
 import { formatMoney } from '@/utils/format';
+import { getWalletDisplayName } from '@/utils/wallet';
 import { WalletCard } from './WalletCard';
+
+function getSelectionKey() {
+  try {
+    const token = localStorage.getItem(authTokenKey);
+    const payload = token?.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    if (!payload) return null;
+    const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
+    const session = JSON.parse(new TextDecoder().decode(bytes));
+    return typeof session.username === 'string' ? `couple-finance:summary-excluded:${session.username}` : null;
+  } catch {
+    return null;
+  }
+}
+
+function readExcludedWallets(key: string | null): number[] {
+  try {
+    const stored: unknown = key ? JSON.parse(localStorage.getItem(key) ?? '[]') : [];
+    return Array.isArray(stored) ? stored.filter((id): id is number => Number.isSafeInteger(id)) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface FinancePageProps {
   wallets: Wallet[];
@@ -35,9 +61,26 @@ export function FinancePage({
   deleting,
   onCheckWithdrawal,
 }: FinancePageProps) {
+  const [selectionKey] = useState(getSelectionKey);
+  const [excludedWallets, setExcludedWallets] = useState(() => readExcludedWallets(selectionKey));
+  const [draftExcludedWallets, setDraftExcludedWallets] = useState<number[]>([]);
+  const [selectionOpen, setSelectionOpen] = useState(false);
+  const [selectionError, setSelectionError] = useState(false);
   const regularWallets = wallets.filter((wallet) => wallet.type !== 'pensionFund');
   const pensionWallets = wallets.filter((wallet) => wallet.type === 'pensionFund');
-  const total = regularWallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+  const includedWallets = regularWallets.filter((wallet) => !excludedWallets.includes(wallet.id));
+  const total = includedWallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+
+  function saveSelection() {
+    try {
+      if (!selectionKey) throw new Error('Missing account');
+      localStorage.setItem(selectionKey, JSON.stringify(draftExcludedWallets));
+      setExcludedWallets(draftExcludedWallets);
+      setSelectionOpen(false);
+    } catch {
+      setSelectionError(true);
+    }
+  }
 
   if (!hasLoaded) {
     return (
@@ -92,10 +135,26 @@ export function FinancePage({
       {isHome ? (
         <Box className="summary-panel">
           <Typography className="summary-panel__eyebrow">תמונת מצב משותפת</Typography>
-          <Typography className="summary-panel__title" component="h1">סך כל הכסף שלנו</Typography>
+          <Box className="summary-panel__title-row">
+            <Typography className="summary-panel__title" component="h1">סך כל הכסף שלנו</Typography>
+            <Tooltip title="בחירת קופות לסכום הכולל">
+              <IconButton
+                aria-label="בחירת קופות לסכום הכולל"
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  setDraftExcludedWallets(excludedWallets);
+                  setSelectionError(false);
+                  setSelectionOpen(true);
+                }}
+              >
+                <TuneOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
           <Typography className="summary-panel__total" dir="ltr">{formatMoney(total, settings.currency)}</Typography>
           <Typography className="summary-panel__caption">
-            {regularWallets.length === 1 ? 'קופה אחת רשומה' : `${regularWallets.length} קופות רשומות`}
+            {includedWallets.length === 1 ? 'קופה אחת בסכום' : `${includedWallets.length} קופות בסכום`}
             {pensionWallets.length > 0 && ' · לא כולל קרנות פנסיה'}
           </Typography>
           {wallets.length > 0 && (
@@ -119,6 +178,37 @@ export function FinancePage({
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={onAdd}>הוספת קופה</Button>
         </Box>
       )}
+
+      <Dialog open={selectionOpen} onClose={() => setSelectionOpen(false)} dir="rtl" fullWidth maxWidth="xs" aria-labelledby="summary-selection-title">
+        <DialogTitle id="summary-selection-title">בחירת קופות לסכום הכולל</DialogTitle>
+        <DialogContent>
+          {regularWallets.length === 0 ? (
+            <Typography color="text.secondary">אין קופות לבחירה.</Typography>
+          ) : (
+            <Stack>
+              {regularWallets.map((wallet) => (
+                <FormControlLabel
+                  key={wallet.id}
+                  label={getWalletDisplayName(wallet, settings)}
+                  control={(
+                    <Checkbox
+                      checked={!draftExcludedWallets.includes(wallet.id)}
+                      onChange={(event) => setDraftExcludedWallets((current) => event.target.checked
+                        ? current.filter((id) => id !== wallet.id)
+                        : [...current, wallet.id])}
+                    />
+                  )}
+                />
+              ))}
+            </Stack>
+          )}
+          {selectionError && <Alert severity="error">לא ניתן לשמור את הבחירה במכשיר הזה.</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSelectionOpen(false)}>ביטול</Button>
+          <Button variant="contained" onClick={saveSelection}>שמירה</Button>
+        </DialogActions>
+      </Dialog>
 
       {isHome && wallets.length > 0 && <Box className="section-heading">
         <Box>

@@ -18,12 +18,13 @@ export function getOwnerLabel(owner: Wallet['owner'], settings: AppSettings): st
   return settings.partnerTwoName.trim() || 'בן/בת זוג 2';
 }
 
-export function getWalletDisplayName(wallet: Wallet, settings: AppSettings): string {
-  const customName = wallet.name.trim();
-  if (customName) return customName;
-
+export function getWalletTypeOwnerLabel(wallet: Wallet, settings: AppSettings): string {
   const typeLabel = wallet.type === 'other' && wallet.customType?.trim()
     ? wallet.customType.trim()
     : walletTypeLabels[wallet.type];
   return `${typeLabel} - ${getOwnerLabel(wallet.owner, settings)}`;
+}
+
+export function getWalletDisplayName(wallet: Wallet, settings: AppSettings): string {
+  return wallet.name.trim() || getWalletTypeOwnerLabel(wallet, settings);
 }

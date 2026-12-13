@@ -5,6 +5,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import type { AppSettings, PlanningSettings, Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
 import { calculateProjection } from '@/utils/projection';
+import { getWalletTypeOwnerLabel } from '@/utils/wallet';
 
 interface PlanningPageProps {
   wallets: Wallet[];
@@ -104,14 +105,15 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
             <Box className="planning-wallets">
               {wallets.map((wallet) => {
                 const fields = walletFields[wallet.id];
+                const displayName = getWalletTypeOwnerLabel(wallet, settings);
                 return (
                   <Box className="planning-wallet" key={wallet.id}>
                     <Box className="planning-wallet__name">
-                      <Typography component="h3">{wallet.name || 'קופה ללא שם'}{wallet.type === 'pensionFund' ? ' · פנסיה' : ''}</Typography>
+                      <Typography component="h3">{displayName}</Typography>
                       <Typography color="text.secondary">יתרה נוכחית: <span dir="ltr">{formatMoney(wallet.balance, currency)}</span></Typography>
                     </Box>
-                    <TextField label="הפקדה חודשית" type="number" size="small" value={fields.monthlyContribution} onChange={(event) => updateWallet(wallet.id, 'monthlyContribution', event.target.value)} error={!amountValid(fields.monthlyContribution)} inputProps={{ min: 0, max: 1_000_000_000_000, step: 'any', 'aria-label': `הפקדה חודשית: ${wallet.name}` }} />
-                    <TextField label="תשואה שנתית" type="number" size="small" value={fields.annualReturn} onChange={(event) => updateWallet(wallet.id, 'annualReturn', event.target.value)} error={!validNumber(fields.annualReturn, -100, 1000)} inputProps={{ min: -100, max: 1000, step: 'any', 'aria-label': `תשואה שנתית: ${wallet.name}` }} InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }} />
+                    <TextField label="הפקדה חודשית" type="number" size="small" value={fields.monthlyContribution} onChange={(event) => updateWallet(wallet.id, 'monthlyContribution', event.target.value)} error={!amountValid(fields.monthlyContribution)} inputProps={{ min: 0, max: 1_000_000_000_000, step: 'any', 'aria-label': `הפקדה חודשית: ${displayName}` }} />
+                    <TextField label="תשואה שנתית" type="number" size="small" value={fields.annualReturn} onChange={(event) => updateWallet(wallet.id, 'annualReturn', event.target.value)} error={!validNumber(fields.annualReturn, -100, 1000)} inputProps={{ min: -100, max: 1000, step: 'any', 'aria-label': `תשואה שנתית: ${displayName}` }} InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }} />
                   </Box>
                 );
               })}
