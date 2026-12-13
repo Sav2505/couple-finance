@@ -15,6 +15,9 @@ export const walletTypes = [
 ] as const;
 
 export type WalletType = (typeof walletTypes)[number];
+export function isPensionWalletType(type: WalletType): boolean {
+  return type === 'pensionFund' || type === 'pensionSavings';
+}
 export type WalletOwner = 'shared' | 'partnerOne' | 'partnerTwo';
 export type WalletLiquidity = 'immediate' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'date' | 'other';
 
@@ -57,8 +60,9 @@ export interface AppSettings {
 export interface PlanningSettings {
   monthlyIncome: number;
   monthlyExpenses: number;
+  checkingWalletId?: number;
   forecastPeriod?: { value: number; unit: 'months' | 'years' };
-  wallets: Record<number, { annualReturn?: number; monthlyContribution: number }>;
+  wallets: Record<number, { annualReturn?: number; monthlyContribution: number; externalContribution?: number }>;
   plannedExpenses?: PlannedExpense[];
   plannedIncomes?: PlannedIncome[];
 }

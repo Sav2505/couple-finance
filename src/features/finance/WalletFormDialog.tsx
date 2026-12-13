@@ -30,6 +30,8 @@ interface WalletFormDialogProps {
   partnerOneName: string;
   partnerTwoName: string;
   annualReturn?: number;
+  monthlyContribution?: number;
+  saveError?: string | null;
   saving: boolean;
   onClose: () => void;
   onSubmit: (input: WalletInput, wallet?: Wallet, annualReturn?: number) => Promise<boolean>;
@@ -51,7 +53,7 @@ function makeInitialValues(wallet: Wallet | null): WalletInput {
   };
 }
 
-export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, annualReturn, saving, onClose, onSubmit }: WalletFormDialogProps) {
+export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, annualReturn, monthlyContribution, saveError, saving, onClose, onSubmit }: WalletFormDialogProps) {
   const [values, setValues] = useState(() => makeInitialValues(wallet));
   const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(
     wallet?.type === 'pensionFund' ? 'other' : wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
@@ -59,7 +61,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
   const [liquidityDate, setLiquidityDate] = useState<Dayjs | null>(wallet?.liquidityDate ? dayjs(wallet.liquidityDate) : null);
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
   const [annualReturnInput, setAnnualReturnInput] = useState(annualReturn == null ? '' : String(annualReturn));
-  const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
+  const [monthlyContributionInput, setMonthlyContributionInput] = useState(monthlyContribution == null ? '' : String(monthlyContribution));
   const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
   const [managementFeeFromDepositInput, setManagementFeeFromDepositInput] = useState(wallet?.managementFeeFromDeposit == null ? '' : String(wallet.managementFeeFromDeposit));
   const [formError, setFormError] = useState<string | null>(null);
@@ -265,7 +267,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
               minRows={2}
               inputProps={{ maxLength: 300 }}
             />
-            {formError && <p className="form-error" role="alert">{formError}</p>}
+            {(formError || saveError) && <p className="form-error" role="alert">{formError || saveError}</p>}
           </Stack>
         </DialogContent>
         <DialogActions sx={mobile ? { pb: 'calc(8px + env(safe-area-inset-bottom))' } : undefined}>

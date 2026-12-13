@@ -37,6 +37,16 @@ test('prioritizes checking, cash, other wallets, and study funds while excluding
   assert.equal(plan.excludedWalletCount, 2);
 });
 
+test('reports the latest liquidity among allocations regardless of priority order', () => {
+  const plan = calculateWithdrawal(200, [
+    wallet(1, 'yearly', undefined, 'checking'),
+    wallet(2, 'immediate', undefined, 'cash'),
+  ]);
+  assert.deepEqual(plan.allocations.map(({ wallet: item }) => item.id), [1, 2]);
+  assert.equal(plan.liquidity, 'yearly');
+  assert.equal(plan.liquidityWallet.id, 1);
+});
+
 test('excludes dated liquidity without a valid date', () => {
   const plan = calculateWithdrawal(100, [wallet(1, 'date'), wallet(2, 'immediate')]);
   assert.equal(plan.excludedWalletCount, 1);
@@ -67,4 +77,10 @@ test('today includes past dates but excludes future liquidity', () => {
   const plan = calculateWithdrawal(300, [wallet(1, 'date', dateOffset(-1)), wallet(2, 'daily'), wallet(3, 'date', dateOffset(0))], new Date());
   assert.equal(plan.availableAmount, 200);
   assert.equal(plan.notYetAvailableCount, 1);
+});
+
+test('rejects calendar dates that roll over into another month', () => {
+  const plan = calculateWithdrawal(100, [wallet(1, 'date', '2027-02-30')]);
+  assert.equal(plan.availableAmount, 0);
+  assert.equal(plan.excludedWalletCount, 1);
 });

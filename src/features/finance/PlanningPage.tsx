@@ -4,9 +4,10 @@ import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import type { AppSettings, PlanningSettings, Wallet } from '@/types/finance';
+import { isPensionWalletType, type AppSettings, type PlanningSettings, type Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
-import { calculateProjection, isValidProjectionDate, selectProjectionPeriods } from '@/utils/projection';
+import { calculateProjection, isValidProjectionDate, projectionDate, selectProjectionPeriods } from '@/utils/projection';
+import { getSelectionKey, readExcludedWallets } from '@/utils/summarySelection';
 import { getWalletDisplayName, getWalletTypeOwnerLabel } from '@/utils/wallet';
 
 interface PlanningPageProps {
@@ -16,7 +17,7 @@ interface PlanningPageProps {
   onSave: (planning: PlanningSettings) => Promise<boolean>;
 }
 
-type WalletFields = Record<number, { annualReturn: string; monthlyContribution: string }>;
+type WalletFields = Record<number, { annualReturn: string; monthlyContribution: string; externalContribution: string }>;
 type PlannedEntryFields = { id: string; reason: string; amount: string; date: string; walletId: string; notes: string };
 
 function validNumber(value: string, min: number, max: number) {
@@ -24,6 +25,12 @@ function validNumber(value: string, min: number, max: number) {
 }
 
 export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPageProps) {
+  const [startDate] = useState(() => new Date());
+  const [excludedWallets] = useState(() => readExcludedWallets(getSelectionKey()));
+  const checkingWallets = wallets.filter((wallet) => ['checking', 'jointAccount', 'personalAccount'].includes(wallet.type))
+    .sort((first, second) => Number(second.type === 'checking') - Number(first.type === 'checking') || first.id - second.id);
+  const [checkingWalletId, setCheckingWalletId] = useState(() =>
+    checkingWallets.find((wallet) => wallet.id === settings.planning?.checkingWalletId)?.id ?? checkingWallets[0]?.id);
   const [income, setIncome] = useState(String(settings.planning?.monthlyIncome ?? 0));
   const [expenses, setExpenses] = useState(String(settings.planning?.monthlyExpenses ?? 0));
   const [period, setPeriod] = useState(String(settings.planning?.forecastPeriod?.value ?? 5));
@@ -31,6 +38,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   const [walletFields, setWalletFields] = useState<WalletFields>(() => Object.fromEntries(wallets.map((wallet) => [wallet.id, {
     annualReturn: String(settings.planning?.wallets?.[wallet.id]?.annualReturn ?? 0),
     monthlyContribution: String(settings.planning?.wallets?.[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0),
+    externalContribution: String(settings.planning?.wallets?.[wallet.id]?.externalContribution ?? 0),
   }])));
   const [plannedExpenses, setPlannedExpenses] = useState<PlannedEntryFields[]>(() => (settings.planning?.plannedExpenses ?? []).map((expense) => ({
     ...expense, amount: String(expense.amount), walletId: String(expense.walletId), notes: expense.notes ?? '',
@@ -53,26 +61,28 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   const forecastMonths = Number(period) * (periodUnit === 'years' ? 12 : 1);
   const fieldsValid = amountValid(income) && amountValid(expenses) && wallets.every((wallet) => {
     const fields = walletFields[wallet.id];
-    return fields && amountValid(fields.monthlyContribution) && validNumber(fields.annualReturn, -100, 1000);
+    return fields && amountValid(fields.monthlyContribution) && amountValid(fields.externalContribution)
+      && Number(fields.externalContribution) <= Number(fields.monthlyContribution) && validNumber(fields.annualReturn, -100, 1000);
   });
   const available = Number(income) - Number(expenses);
-  const allocated = wallets.reduce((sum, wallet) => sum + Number(walletFields[wallet.id]?.monthlyContribution || 0), 0);
-  const checkingWallets = wallets.filter((wallet) => wallet.type === 'checking');
+  const allocated = wallets.reduce((sum, wallet) => sum + Number(walletFields[wallet.id]?.monthlyContribution || 0) - Number(walletFields[wallet.id]?.externalContribution || 0), 0);
   const missingChecking = checkingWallets.length === 0
     && (Number(income) !== 0 || Number(expenses) !== 0 || allocated !== 0);
   const projection = fieldsValid && periodValid && expensesValid && incomesValid && !missingChecking ? calculateProjection(wallets.map((wallet) => ({
     id: wallet.id,
     balance: wallet.balance,
-    isPension: wallet.type === 'pensionFund',
-    isChecking: wallet.type === 'checking',
+    isPension: isPensionWalletType(wallet.type),
+    includeInTotal: !excludedWallets.includes(wallet.id),
+    isChecking: wallet.id === checkingWalletId,
     annualReturn: Number(walletFields[wallet.id].annualReturn),
     monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
+    externalContribution: Number(walletFields[wallet.id].externalContribution),
     managementFeeFromBalance: wallet.managementFeeFromBalance,
     managementFeeFromDeposit: wallet.managementFeeFromDeposit,
   })), forecastMonths, [
     ...plannedExpenses.map((expense) => ({ walletId: Number(expense.walletId), amount: Number(expense.amount), date: expense.date })),
     ...plannedIncomes.map((item) => ({ walletId: Number(item.walletId), amount: Number(item.amount), date: item.date, kind: 'income' as const })),
-  ], new Date(), { income: Number(income), expenses: Number(expenses) }) : null;
+  ], startDate, { income: Number(income), expenses: Number(expenses) }) : null;
   const result = projection?.[forecastMonths];
   const periodLabel = periodValid
     ? periodUnit === 'years'
@@ -80,7 +90,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
       : Number(period) === 1 ? 'חודש' : `${Number(period)} חודשים`
     : null;
 
-  function updateWallet(id: number, field: 'annualReturn' | 'monthlyContribution', value: string) {
+  function updateWallet(id: number, field: 'annualReturn' | 'monthlyContribution' | 'externalContribution', value: string) {
     setWalletFields((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
     setSaved(false);
   }
@@ -110,10 +120,12 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     const planning: PlanningSettings = {
       monthlyIncome: Number(income),
       monthlyExpenses: Number(expenses),
+      checkingWalletId,
       forecastPeriod: { value: Number(period), unit: periodUnit },
       wallets: Object.fromEntries(wallets.map((wallet) => [wallet.id, {
         annualReturn: Number(walletFields[wallet.id].annualReturn),
         monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
+        externalContribution: Number(walletFields[wallet.id].externalContribution),
       }])),
       plannedExpenses: plannedExpenses.map((expense) => ({
         id: expense.id, reason: expense.reason.trim(), amount: Number(expense.amount), date: expense.date,
@@ -128,10 +140,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   }
 
   const monthLabel = (month: number) => {
-    const date = new Date();
-    date.setDate(1);
-    date.setMonth(date.getMonth() + month);
-    return new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric' }).format(date);
+    return new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }).format(projectionDate(startDate, month));
   };
 
   return (
@@ -167,12 +176,13 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
       <Box className="planning-summary" aria-live="polite">
         <Typography className="planning-summary__label">{periodLabel ? `הסכום המשוער בעוד ${periodLabel}` : 'הסכום המשוער'}</Typography>
         <Typography className="planning-summary__amount" dir="ltr">{result ? formatMoney(result.total, currency) : '—'}</Typography>
-        {wallets.some((wallet) => wallet.type === 'pensionFund') && result && (
+        {wallets.some((wallet) => isPensionWalletType(wallet.type)) && result && (
           <Typography className="planning-summary__pension">פנסיה בנפרד: <span dir="ltr">{formatMoney(result.pensionTotal, currency)}</span></Typography>
         )}
       </Box>
-      {missingChecking && <Alert severity="warning">כדי לחשב הכנסות, הוצאות והפקדות חודשיות, יש להוסיף קופה מסוג עו״ש.</Alert>}
-      {checkingWallets.length > 1 && <Alert severity="info">ההכנסות וההוצאות החודשיות וההפקדות לקופות מחושבות דרך {getWalletDisplayName(checkingWallets[0], settings)} (קופה {checkingWallets[0].id}).</Alert>}
+      {wallets.some((wallet) => !isPensionWalletType(wallet.type) && excludedWallets.includes(wallet.id)) && <Alert severity="info">הסכום בתחזית כולל את הקופות שנבחרו בסיכום הראשי. קופות שהוחרגו עדיין מופיעות בפירוט וההפקדות אליהן משפיעות על החשבון.</Alert>}
+      {missingChecking && <Alert severity="warning">כדי לחשב הכנסות, הוצאות והפקדות מהחשבון, יש להוסיף חשבון עו״ש, אישי או משותף.</Alert>}
+      {settings.planning?.checkingWalletId !== undefined && !checkingWallets.some((wallet) => wallet.id === settings.planning?.checkingWalletId) && <Alert severity="warning">חשבון התזרים שנשמר אינו קיים או אינו מוגדר כחשבון. יש לבדוק את החשבון שנבחר לתכנון.</Alert>}
 
       <Box component="form" onSubmit={handleSubmit} className="planning-form">
         <section className="planning-section">
@@ -181,6 +191,9 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
             <TextField label="הכנסות בחודש" type="number" value={income} onChange={(event) => { setIncome(event.target.value); setSaved(false); }} error={!amountValid(income)} inputProps={{ min: 0, max: 1_000_000_000_000, step: 'any' }} />
             <TextField label="הוצאות בחודש" type="number" value={expenses} onChange={(event) => { setExpenses(event.target.value); setSaved(false); }} error={!amountValid(expenses)} inputProps={{ min: 0, max: 1_000_000_000_000, step: 'any' }} />
           </Box>
+          {checkingWallets.length > 0 && <TextField select label="חשבון לתזרים החודשי" size="small" value={checkingWalletId ?? ''} onChange={(event) => { setCheckingWalletId(Number(event.target.value)); setSaved(false); }}>
+            {checkingWallets.map((wallet) => <MenuItem key={wallet.id} value={wallet.id}>{getWalletDisplayName(wallet, settings)} ({wallet.id})</MenuItem>)}
+          </TextField>}
           {amountValid(income) && amountValid(expenses) && (
             <Typography className="planning-budget-total">{available < 0 ? 'גירעון חודשי' : 'פנוי לחיסכון'}: <strong dir="ltr">{formatMoney(Math.abs(available), currency)}</strong></Typography>
           )}
@@ -200,6 +213,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
                       <Typography color="text.secondary">יתרה נוכחית: <span dir="ltr">{formatMoney(wallet.balance, currency)}</span></Typography>
                     </Box>
                     <TextField label="הפקדה חודשית" type="number" size="small" value={fields.monthlyContribution} onChange={(event) => updateWallet(wallet.id, 'monthlyContribution', event.target.value)} error={!amountValid(fields.monthlyContribution)} inputProps={{ min: 0, max: 1_000_000_000_000, step: 'any', 'aria-label': `הפקדה חודשית: ${displayName}` }} />
+                    <TextField label="מתוכה ממקור חיצוני" type="number" size="small" value={fields.externalContribution} onChange={(event) => updateWallet(wallet.id, 'externalContribution', event.target.value)} error={!amountValid(fields.externalContribution) || Number(fields.externalContribution) > Number(fields.monthlyContribution)} inputProps={{ min: 0, max: Number(fields.monthlyContribution) || 0, step: 'any', 'aria-label': `הפקדה ממקור חיצוני: ${displayName}` }} />
                     <TextField label="תשואה שנתית" type="number" size="small" value={fields.annualReturn} onChange={(event) => updateWallet(wallet.id, 'annualReturn', event.target.value)} error={!validNumber(fields.annualReturn, -100, 1000)} inputProps={{ min: -100, max: 1000, step: 'any', 'aria-label': `תשואה שנתית: ${displayName}` }} InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }} />
                   </Box>
                 );
@@ -213,7 +227,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               <Typography className="planning-allocation">הוקצו {formatMoney(allocated, currency)} בחודש · נותרו ללא הקצאה {formatMoney(available - allocated, currency)}</Typography>
             )
           )}
-          {!fieldsValid && <Alert severity="error">יש להזין סכומים תקינים ותשואה בין ‎-100% ל־1,000%.</Alert>}
+          {!fieldsValid && <Alert severity="error">יש להזין סכומים תקינים, הפקדה חיצונית שאינה עולה על ההפקדה הכוללת ותשואה בין ‎-100% ל־1,000%.</Alert>}
         </section>
 
         <section className="planning-section">
@@ -253,7 +267,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               </Collapse>
             </Box>
           ))}
-          {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הכנסות אלה מתווספות בנפרד מההכנסות החודשיות, לקופה ובחודש שנבחרו. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
+          {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הכנסות אלה מתווספות בנפרד מההכנסות החודשיות. יש לוודא שאינן כלולות בהן או ביתרה הנוכחית. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
         </section>
 
         <section className="planning-section">
@@ -293,7 +307,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               </Collapse>
             </Box>
           ))}
-          {plannedExpenses.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הוצאות אלה מנוכות בנפרד מההוצאות החודשיות, מהקופה ובחודש שנבחרו. הוצאות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות. יתרה שלילית מעידה על חוסר בקופה.</Typography>}
+          {plannedExpenses.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הוצאות אלה מנוכות בנפרד מההוצאות החודשיות. יש לוודא שאינן כלולות בהן או ביתרה הנוכחית. הוצאות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות. יתרה שלילית מעידה על חוסר בקופה.</Typography>}
         </section>
 
         <Box className="planning-actions">
@@ -316,14 +330,14 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
             </ToggleButtonGroup>
             <TableContainer className="planning-table">
               <Table size="small" aria-label={breakdown === 'monthly' ? 'תחזית חודשית' : 'תחזית שנתית'}>
-                <TableHead><TableRow><TableCell>מועד</TableCell><TableCell align="left">קופות</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left">פנסיה</TableCell>}</TableRow></TableHead>
-                <TableBody>{projection && selectProjectionPeriods(projection, breakdown).map((month) => <TableRow key={month.month}><TableCell>{monthLabel(month.month)}</TableCell><TableCell align="left" dir="ltr">{formatMoney(month.total, currency)}</TableCell>{wallets.some((wallet) => wallet.type === 'pensionFund') && <TableCell align="left" dir="ltr">{formatMoney(month.pensionTotal, currency)}</TableCell>}</TableRow>)}</TableBody>
+                <TableHead><TableRow><TableCell>מועד</TableCell><TableCell align="left">קופות</TableCell>{wallets.some((wallet) => isPensionWalletType(wallet.type)) && <TableCell align="left">פנסיה</TableCell>}</TableRow></TableHead>
+                <TableBody>{projection && selectProjectionPeriods(projection, breakdown).map((month) => <TableRow key={month.month}><TableCell>{monthLabel(month.month)}</TableCell><TableCell align="left" dir="ltr">{formatMoney(month.total, currency)}</TableCell>{wallets.some((wallet) => isPensionWalletType(wallet.type)) && <TableCell align="left" dir="ltr">{formatMoney(month.pensionTotal, currency)}</TableCell>}</TableRow>)}</TableBody>
               </Table>
             </TableContainer>
           </Collapse>
         </section>
       )}
-      <Typography className="planning-disclaimer" color="text.secondary">התחזית היא הערכה בלבד ואינה מבטיחה תשואה. התשואה ודמי הניהול מהצבירה מחושבים מדי חודש לפי שיעור שנתי חלקי 12, על יתרה חיובית בלבד, ודמי הניהול מההפקדה מנוכים מההפקדה החודשית. לא מחושבת ריבית על יתרה שלילית. בשל ריבית דריבית התשואה בפועל בחישוב שנתי עשויה להיות שונה מהשיעור שהוזן. סכום שלא הוקצה נשאר בעו״ש. מסים אינם נכללים בתחזית.</Typography>
+      <Typography className="planning-disclaimer" color="text.secondary">התחזית היא הערכה בלבד ואינה מבטיחה תשואה. הפקדות ממקור חיצוני אינן מנוכות מהחשבון. אירועים מתוארכים מחושבים בסוף תקופת החודש שבה הם חלים; אירוע שתאריכו היום נכלל בתחזית ואין להזינו אם כבר נכלל ביתרה. התשואה ודמי הניהול מהצבירה מחושבים מדי חודש לפי שיעור שנתי חלקי 12, על יתרה חיובית בלבד, ודמי הניהול מההפקדה מנוכים מההפקדה החודשית. לא מחושבת ריבית על יתרה שלילית. בשל ריבית דריבית התשואה בפועל בחישוב שנתי עשויה להיות שונה מהשיעור שהוזן. סכום שלא הוקצה נשאר בחשבון. מסים אינם נכללים בתחזית.</Typography>
     </Box>
   );
 }

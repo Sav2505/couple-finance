@@ -40,7 +40,7 @@ export function WithdrawalCheckDialog({ open, wallets, settings, currency, onClo
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('sm'));
   const requestedAmount = amountInput.trim() ? Number(amountInput) : 0;
-  const isValidAmount = Number.isFinite(requestedAmount) && requestedAmount > 0;
+  const isValidAmount = Number.isFinite(requestedAmount) && requestedAmount >= 0.01 && Math.abs(requestedAmount * 100 - Math.round(requestedAmount * 100)) < 1e-7;
   const today = dayjs().startOf('day');
   const withdrawalDate = withdrawalWhen === 'today' ? today
     : withdrawalWhen === 'week' ? today.add(1, 'week')
@@ -78,7 +78,7 @@ export function WithdrawalCheckDialog({ open, wallets, settings, currency, onClo
             value={amountInput}
             onChange={(event) => setAmountInput(event.target.value)}
             inputProps={{ min: 0.01, step: '0.01', inputMode: 'decimal' }}
-            helperText={amountInput.trim() && !isValidAmount ? 'יש להזין סכום חיובי.' : undefined}
+            helperText={amountInput.trim() && !isValidAmount ? 'יש להזין סכום חיובי בדיוק של עד שתי ספרות אחרי הנקודה.' : undefined}
             fullWidth
           />
           <TextField
@@ -112,14 +112,14 @@ export function WithdrawalCheckDialog({ open, wallets, settings, currency, onClo
             </LocalizationProvider>
           )}
           <Typography variant="body2" color="text.secondary">
-            הבדיקה מדמה מאילו קופות ניתן להגיע לסכום. היא לא מבצעת משיכה ולא משנה יתרות.
+            הבדיקה מבוססת על יתרות נוכחיות חיוביות ואינה מנכה חובות או חוזה שינויים ביתרות עד למועד המשיכה. היא אינה מבצעת משיכה.
           </Typography>
 
           {isValidAmount && plan && (
             <Box className="withdrawal-result" aria-live="polite">
-              {plan.remainingAmount === 0 ? (
+              {plan.remainingAmount === 0 && plan.liquidityWallet ? (
                 <Alert severity="success">
-                  אפשר להגיע לסכום בנזילות {getWalletLiquidityLabel(plan.allocations[plan.allocations.length - 1].wallet)}.
+                  אפשר להגיע לסכום בנזילות {getWalletLiquidityLabel(plan.liquidityWallet)}.
                 </Alert>
               ) : (
                 <Alert severity="warning">

@@ -786,7 +786,7 @@ select {
 
 .planning-wallet {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(140px, 180px) minmax(125px, 160px);
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(120px, 160px));
   align-items: center;
   gap: 14px;
   padding: 16px 0;

@@ -32,6 +32,7 @@ import { BalanceUpdateDialog } from '@/features/finance/BalanceUpdateDialog';
 import { WalletDetailsDrawer } from '@/features/finance/WalletDetailsDrawer';
 import { WithdrawalCheckDialog } from '@/features/finance/WithdrawalCheckDialog';
 import { useFinanceData } from '@/features/finance/useFinanceData';
+import { walletPlanningUpdate } from '@/utils/planning';
 
 type AppTab = 'home' | 'wallets' | 'planning' | 'settings';
 
@@ -68,11 +69,13 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   function openCreateForm() {
+    setError(null);
     setEditingWallet(null);
     setFormOpen(true);
   }
 
   function openEditForm(wallet: Wallet) {
+    setError(null);
     setSelectedWallet(null);
     setEditingWallet(wallet);
     setFormOpen(true);
@@ -85,23 +88,19 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
 
   async function handleSaveWallet(input: WalletInput, wallet?: Wallet, annualReturn?: number): Promise<boolean> {
     let planningSaved = false;
-    if (wallet && annualReturn !== settings.planning?.wallets?.[wallet.id]?.annualReturn) {
-      const planning = settings.planning ?? { monthlyIncome: 0, monthlyExpenses: 0, wallets: {} };
-      planningSaved = await savePlanning({
-        ...planning,
-        wallets: {
-          ...planning.wallets,
-          [wallet.id]: {
-            ...planning.wallets[wallet.id],
-            monthlyContribution: planning.wallets[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0,
-            annualReturn,
-          },
-        },
-      });
+    let planning;
+    try {
+      planning = wallet ? walletPlanningUpdate(settings.planning, wallet, input.monthlyContribution, annualReturn) : undefined;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'נתוני ההפקדה אינם תקינים.');
+      return false;
+    }
+    if (planning) {
+      planningSaved = await savePlanning(planning);
       if (!planningSaved) return false;
     }
     const saved = await saveWallet(input, wallet);
-    if (!saved && planningSaved) setError('התשואה נשמרה בתכנון, אך פרטי הקופה לא נשמרו. אפשר לנסות שוב.');
+    if (!saved && planningSaved) setError('נתוני התכנון נשמרו, אך פרטי הקופה לא נשמרו. אפשר לנסות שוב.');
     if (saved) setNotice(wallet ? 'פרטי הקופה עודכנו.' : 'הקופה נוספה.');
     return saved;
   }
@@ -237,6 +236,8 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
           partnerOneName={settings.partnerOneName}
           partnerTwoName={settings.partnerTwoName}
           annualReturn={editingWallet ? settings.planning?.wallets?.[editingWallet.id]?.annualReturn : undefined}
+          monthlyContribution={editingWallet ? settings.planning?.wallets?.[editingWallet.id]?.monthlyContribution ?? editingWallet.monthlyContribution : undefined}
+          saveError={error}
           saving={saving}
           onClose={() => { setFormOpen(false); setEditingWallet(null); }}
           onSubmit={handleSaveWallet}

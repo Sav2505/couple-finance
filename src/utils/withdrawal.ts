@@ -1,4 +1,5 @@
 import type { Wallet, WalletLiquidity } from '@/types/finance';
+import { isPensionWalletType } from '../types/finance.ts';
 import dayjs from 'dayjs';
 
 function liquidityTime(wallet: Wallet, today: Date): number {
@@ -12,7 +13,7 @@ function liquidityTime(wallet: Wallet, today: Date): number {
     case 'date': {
       if (!wallet.liquidityDate || !/^\d{4}-\d{2}-\d{2}$/.test(wallet.liquidityDate)) return Infinity;
       const selected = new Date(`${wallet.liquidityDate}T00:00:00`);
-      return Number.isNaN(selected.getTime()) ? Infinity : Math.max(today.getTime(), selected.getTime());
+      return Number.isNaN(selected.getTime()) || dayjs(selected).format('YYYY-MM-DD') !== wallet.liquidityDate ? Infinity : Math.max(today.getTime(), selected.getTime());
     }
     default: return Infinity;
   }
@@ -26,10 +27,6 @@ function withdrawalPriority(wallet: Wallet): number {
   return 2;
 }
 
-function isPensionWallet(wallet: Wallet): boolean {
-  return wallet.type === 'pensionFund' || wallet.type === 'pensionSavings';
-}
-
 export interface WithdrawalAllocation {
   wallet: Wallet;
   amount: number;
@@ -41,6 +38,7 @@ export interface WithdrawalPlan {
   availableAmount: number;
   remainingAmount: number;
   liquidity: WalletLiquidity | null;
+  liquidityWallet: Wallet | null;
   allocations: WithdrawalAllocation[];
   excludedWalletCount: number;
   notYetAvailableCount: number;
@@ -53,7 +51,7 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], 
   const deadline = withdrawalDate ? new Date(withdrawalDate).setHours(0, 0, 0, 0) : Infinity;
   const eligibleWallets = wallets
     .filter((wallet): wallet is Wallet & { liquidity: WalletLiquidity } =>
-      !isPensionWallet(wallet)
+      !isPensionWalletType(wallet.type)
       && wallet.liquidity !== 'other'
       && Boolean(wallet.liquidity)
       && Number.isFinite(liquidityTime(wallet, today))
@@ -77,15 +75,19 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], 
     remainingCents -= amountCents;
   }
 
+  const liquidityWallet = remainingCents <= 0 ? allocations.reduce<Wallet | null>((latest, allocation) =>
+    !latest || liquidityTime(allocation.wallet, today) > liquidityTime(latest, today) ? allocation.wallet : latest, null) : null;
+
   return {
     requestedAmount,
     availableAmount: availableCents / 100,
     remainingAmount: Math.max(remainingCents, 0) / 100,
-    liquidity: remainingCents <= 0 ? allocations.at(-1)?.liquidity ?? null : null,
+    liquidity: liquidityWallet?.liquidity ?? null,
+    liquidityWallet,
     allocations,
     excludedWalletCount: wallets.filter((wallet) => wallet.balance > 0
-      && (isPensionWallet(wallet) || !Number.isFinite(liquidityTime(wallet, today)))).length,
-    notYetAvailableCount: wallets.filter((wallet) => wallet.balance > 0 && !isPensionWallet(wallet)
+      && (isPensionWalletType(wallet.type) || !Number.isFinite(liquidityTime(wallet, today)))).length,
+    notYetAvailableCount: wallets.filter((wallet) => wallet.balance > 0 && !isPensionWalletType(wallet.type)
       && Number.isFinite(liquidityTime(wallet, today)) && liquidityTime(wallet, today) > deadline).length,
   };
 }

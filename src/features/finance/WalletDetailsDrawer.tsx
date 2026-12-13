@@ -99,7 +99,7 @@ export function WalletDetailsDrawer({
               <Detail label="נזילות" value={wallet.type === 'pensionFund' ? walletLiquidityLabels.other : wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה'} />
               <Detail label="שם חברה / גוף מנהל" value={wallet.company || 'לא הוגדר'} />
               <Detail label="מסלול" value={wallet.track || 'לא הוגדר'} />
-              <Detail label="הפקדה חודשית" value={wallet.monthlyContribution === undefined ? 'לא הוגדרה' : formatMoney(wallet.monthlyContribution, settings.currency)} />
+              <Detail label="הפקדה חודשית" value={(settings.planning?.wallets?.[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution) === undefined ? 'לא הוגדרה' : formatMoney(settings.planning?.wallets?.[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0, settings.currency)} />
               <Detail label="דמי ניהול מצבירה לשנה" value={formatFee(wallet.managementFeeFromBalance)} />
               <Detail label="דמי ניהול מהפקדה" value={formatFee(wallet.managementFeeFromDeposit)} />
               {wallet.notes && <Detail label="הערות" value={wallet.notes} />}

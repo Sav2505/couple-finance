@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateProjection, isValidProjectionDate, selectProjectionPeriods } from './projection.ts';
+import { calculateProjection, isValidProjectionDate, projectionDate, selectProjectionPeriods } from './projection.ts';
 
 test('compounds monthly returns and adds deposits at the end of each month', () => {
   const [initial, first, second] = calculateProjection([
@@ -51,7 +51,7 @@ test('combines recurring and dated transactions without double-counting transfer
     { walletId: 2, amount: 300, date: '2027-01-10', kind: 'income' },
     { walletId: 2, amount: 100, date: '2027-02-01' },
   ], new Date(2026, 11, 15), { income: 1000, expenses: 600 });
-  assert.deepEqual(projection.map(({ total }) => total), [1450, 2150, 2450]);
+  assert.deepEqual(projection.map(({ total }) => total), [1500, 2150, 2450]);
   assert.equal(projection[2].balances[1], 1350);
   assert.equal(projection[2].balances[2], 1100);
 });
@@ -108,7 +108,7 @@ test('projects for the chosen duration and includes the final partial year', () 
   assert.deepEqual(selectProjectionPeriods(calculateProjection([wallet], 6), 'yearly').map(({ month }) => month), [6]);
 });
 
-test('deducts planned expenses in their month and compounds the remaining balance', () => {
+test('deducts planned expenses in their period and compounds the remaining balance', () => {
   const projection = calculateProjection([
     { id: 1, balance: 1000, annualReturn: 12, monthlyContribution: 0, isPension: false },
     { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 0, isPension: true },
@@ -120,13 +120,13 @@ test('deducts planned expenses in their month and compounds the remaining balanc
     { walletId: 1, amount: 999, date: '2026-05-01' },
   ], new Date(2026, 0, 15));
   assert.equal(projection[0].total, 1000);
-  assert.equal(projection[1].total, 860);
-  assert.equal(projection[2].total, 868.6);
+  assert.equal(projection[1].total, 1010);
+  assert.equal(projection[2].total, 870.1);
   assert.equal(projection[2].pensionTotal, 400);
-  assert.ok(Math.abs(projection[3].total - 877.286) < 1e-9);
+  assert.ok(Math.abs(projection[3].total - 878.801) < 1e-9);
 });
 
-test('includes upcoming expenses in the current month and ignores invalid dates or missing wallets', () => {
+test('includes upcoming expenses in the first period and ignores invalid dates or missing wallets', () => {
   const projection = calculateProjection([
     { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false },
   ], 1, [
@@ -135,7 +135,7 @@ test('includes upcoming expenses in the current month and ignores invalid dates 
     { walletId: 1, amount: 200, date: '2026-02-30' },
     { walletId: 2, amount: 300, date: '2026-01-20' },
   ], new Date(2026, 0, 15));
-  assert.equal(projection[0].total, 850);
+  assert.equal(projection[0].total, 1000);
   assert.equal(projection[1].total, 850);
 });
 
@@ -151,7 +151,58 @@ test('adds expected income to the chosen wallet in its month and compounds it th
     { walletId: 1, amount: 999, date: '2026-04-01', kind: 'income' },
   ], new Date(2026, 0, 15));
   assert.equal(projection[0].total, 1000);
-  assert.equal(projection[0].pensionTotal, 700);
-  assert.equal(projection[1].total, 1060);
-  assert.equal(projection[2].total, 1070.6);
+  assert.equal(projection[0].pensionTotal, 500);
+  assert.equal(projection[1].pensionTotal, 700);
+  assert.equal(projection[1].total, 1010);
+  assert.equal(projection[2].total, 1070.1);
+});
+
+test('uses exact period boundaries and clamps end-of-month dates', () => {
+  const start = new Date(2027, 0, 31);
+  assert.equal(projectionDate(start, 1).getDate(), 28);
+  assert.equal(projectionDate(start, 2).getDate(), 31);
+  const projection = calculateProjection([{ id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false }], 2, [
+    { walletId: 1, amount: 100, date: '2027-02-28' },
+    { walletId: 1, amount: 200, date: '2027-03-01' },
+    { walletId: 1, amount: 400, date: '2027-04-01' },
+  ], start);
+  assert.deepEqual(projection.map(({ total }) => total), [1000, 900, 700]);
+});
+
+test('deducts only the non-external portion of a contribution from checking', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 2000, annualReturn: 0, monthlyContribution: 500, externalContribution: 300, managementFeeFromDeposit: 2, isPension: true },
+  ], 1, [], new Date(2026, 0, 1), { income: 1000, expenses: 600 });
+  assert.equal(projection[1].balances[1], 1200);
+  assert.equal(projection[1].pensionTotal, 2490);
+  assert.equal(projection[1].total + projection[1].pensionTotal, 3690);
+});
+
+test('excludes selected wallets from the total but retains their cash flows and balances', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 200, isPension: false, includeInTotal: false },
+  ], 1, [], new Date(2026, 0, 1), { income: 1000, expenses: 600 });
+  assert.equal(projection[1].balances[1], 1200);
+  assert.equal(projection[1].balances[2], 700);
+  assert.equal(projection[1].total, 1200);
+});
+
+test('preserves total wealth across transfers, fees, external funding and dated events', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 10000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 4000, annualReturn: 0, monthlyContribution: 400, externalContribution: 100, managementFeeFromDeposit: 5, isPension: false },
+    { id: 3, balance: 6000, annualReturn: 0, monthlyContribution: 300, externalContribution: 200, managementFeeFromDeposit: 2, isPension: true },
+  ], 12, [
+    { walletId: 1, amount: 700, date: '2026-03-10' },
+    { walletId: 2, amount: 250, date: '2026-06-10', kind: 'income' },
+  ], new Date(2026, 0, 15), { income: 3000, expenses: 2000 });
+  assert.equal(projection[12].total + projection[12].pensionTotal, 20000 + 12 * (3000 - 2000 + 300 - 20 - 6) - 700 + 250);
+});
+
+test('rejects external funding greater than the deposit or below zero', () => {
+  const wallet = { id: 1, balance: 0, annualReturn: 0, monthlyContribution: 100, isPension: false };
+  assert.throws(() => calculateProjection([{ ...wallet, externalContribution: 101 }], 1), /External contribution/);
+  assert.throws(() => calculateProjection([{ ...wallet, externalContribution: -1 }], 1), /External contribution/);
 });

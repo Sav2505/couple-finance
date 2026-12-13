@@ -4,33 +4,11 @@ import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
-import type { AppSettings, Wallet } from '@/types/finance';
-import { authTokenKey } from '@/services/api';
+import { isPensionWalletType, type AppSettings, type Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
+import { getSelectionKey, readExcludedWallets } from '@/utils/summarySelection';
 import { getWalletDisplayName } from '@/utils/wallet';
 import { WalletCard } from './WalletCard';
-
-function getSelectionKey() {
-    try {
-        const token = localStorage.getItem(authTokenKey);
-        const payload = token?.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
-        if (!payload) return null;
-        const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
-        const session = JSON.parse(new TextDecoder().decode(bytes));
-        return typeof session.username === 'string' ? `couple-finance:summary-excluded:${session.username}` : null;
-    } catch {
-        return null;
-    }
-}
-
-function readExcludedWallets(key: string | null): number[] {
-    try {
-        const stored: unknown = key ? JSON.parse(localStorage.getItem(key) ?? '[]') : [];
-        return Array.isArray(stored) ? stored.filter((id): id is number => Number.isSafeInteger(id)) : [];
-    } catch {
-        return [];
-    }
-}
 
 interface FinancePageProps {
     wallets: Wallet[];
@@ -66,10 +44,13 @@ export function FinancePage({
     const [draftExcludedWallets, setDraftExcludedWallets] = useState<number[]>([]);
     const [selectionOpen, setSelectionOpen] = useState(false);
     const [selectionError, setSelectionError] = useState(false);
-    const regularWallets = wallets.filter((wallet) => wallet.type !== 'pensionFund');
-    const pensionWallets = wallets.filter((wallet) => wallet.type === 'pensionFund');
+    const regularWallets = wallets.filter((wallet) => !isPensionWalletType(wallet.type));
+    const pensionWallets = wallets.filter((wallet) => isPensionWalletType(wallet.type));
     const includedWallets = regularWallets.filter((wallet) => !excludedWallets.includes(wallet.id));
     const total = includedWallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+    const hasPossibleDuplicates = wallets.some((wallet, index) => wallets.some((other, otherIndex) => otherIndex < index
+        && wallet.type === other.type && wallet.owner === other.owner
+        && wallet.name.trim().toLocaleLowerCase() === other.name.trim().toLocaleLowerCase()));
 
     function saveSelection() {
         try {
@@ -155,7 +136,7 @@ export function FinancePage({
                     <Typography className="summary-panel__total" dir="ltr">{formatMoney(total, settings.currency)}</Typography>
                     <Typography className="summary-panel__caption">
                         {includedWallets.length === 1 ? 'קופה אחת בסכום' : `${includedWallets.length} קופות בסכום`}
-                        {pensionWallets.length > 0 && ' · לא כולל קרנות פנסיה'}
+                        {pensionWallets.length > 0 && ' · לא כולל נכסים פנסיוניים'}
                     </Typography>
                     {wallets.length > 0 && (
                         <Button
@@ -210,6 +191,8 @@ export function FinancePage({
                 </DialogActions>
             </Dialog>
 
+            {hasPossibleDuplicates && <Alert severity="warning">קיימות קופות עם אותו סוג, בעלות ושם. ודאו שהן מייצגות חשבונות שונים כדי למנוע ספירה כפולה.</Alert>}
+
             {isHome && wallets.length > 0 && <Box className="section-heading">
                 <Box>
                     <Typography variant="h2" component="h2">הקופות שלנו</Typography>
@@ -255,7 +238,7 @@ export function FinancePage({
                         <Box className="pension-section">
                             <Box className="section-heading">
                                 <Box>
-                                    <Typography variant="h2" component="h2">קרנות פנסיה</Typography>
+                                    <Typography variant="h2" component="h2">נכסים פנסיוניים</Typography>
                                     <Typography color="text.secondary">נכסים פנסיוניים, לא נכללים בסכום הכספי הכולל</Typography>
                                 </Box>
                             </Box>
