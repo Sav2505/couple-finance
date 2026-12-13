@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateWithdrawal } from './withdrawal.ts';
 
-function wallet(id, liquidity, liquidityDate) {
-  return { id, type: 'checking', balance: 100, liquidity, liquidityDate };
+function wallet(id, liquidity, liquidityDate, type = 'checking') {
+  return { id, type, balance: 100, liquidity, liquidityDate };
 }
 
 function dateOffset(days) {
@@ -22,6 +22,19 @@ test('orders dated liquidity alongside recurring periods', () => {
   ]);
   assert.deepEqual(plan.allocations.map(({ wallet: item }) => item.id), [4, 3, 2, 5, 1]);
   assert.equal(plan.liquidity, 'yearly');
+});
+
+test('prioritizes checking, cash, other wallets, and study funds while excluding pension', () => {
+  const plan = calculateWithdrawal(500, [
+    wallet(1, 'immediate', undefined, 'studyFund'),
+    wallet(2, 'immediate', undefined, 'cash'),
+    wallet(3, 'immediate', undefined, 'bankSavings'),
+    wallet(4, 'immediate', undefined, 'checking'),
+    wallet(5, 'immediate', undefined, 'pensionFund'),
+    wallet(6, 'immediate', undefined, 'pensionSavings'),
+  ]);
+  assert.deepEqual(plan.allocations.map(({ wallet: item }) => item.id), [4, 2, 3, 1]);
+  assert.equal(plan.excludedWalletCount, 2);
 });
 
 test('excludes dated liquidity without a valid date', () => {

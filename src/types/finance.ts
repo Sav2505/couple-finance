@@ -58,7 +58,7 @@ export interface PlanningSettings {
   monthlyIncome: number;
   monthlyExpenses: number;
   forecastPeriod?: { value: number; unit: 'months' | 'years' };
-  wallets: Record<number, { annualReturn: number; monthlyContribution: number }>;
+  wallets: Record<number, { annualReturn?: number; monthlyContribution: number }>;
 }
 
 export type WalletInput = Omit<Wallet, 'id' | 'createdAt' | 'updatedAt'>;

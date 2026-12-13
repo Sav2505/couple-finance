@@ -19,6 +19,17 @@ function liquidityTime(wallet: Wallet, today: Date): number {
   return date.getTime();
 }
 
+function withdrawalPriority(wallet: Wallet): number {
+  if (wallet.type === 'checking') return 0;
+  if (wallet.type === 'cash') return 1;
+  if (wallet.type === 'studyFund') return 3;
+  return 2;
+}
+
+function isPensionWallet(wallet: Wallet): boolean {
+  return wallet.type === 'pensionFund' || wallet.type === 'pensionSavings';
+}
+
 export interface WithdrawalAllocation {
   wallet: Wallet;
   amount: number;
@@ -42,7 +53,7 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], 
   const deadline = withdrawalDate ? new Date(withdrawalDate).setHours(0, 0, 0, 0) : Infinity;
   const eligibleWallets = wallets
     .filter((wallet): wallet is Wallet & { liquidity: WalletLiquidity } =>
-      wallet.type !== 'pensionFund'
+      !isPensionWallet(wallet)
       && wallet.liquidity !== 'other'
       && Boolean(wallet.liquidity)
       && Number.isFinite(liquidityTime(wallet, today))
@@ -50,7 +61,8 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], 
       && Number.isFinite(wallet.balance)
       && wallet.balance > 0)
     .sort((first, second) =>
-      liquidityTime(first, today) - liquidityTime(second, today)
+      withdrawalPriority(first) - withdrawalPriority(second)
+      || liquidityTime(first, today) - liquidityTime(second, today)
       || second.balance - first.balance,
     );
   const availableCents = eligibleWallets.reduce((sum, wallet) => sum + Math.round(wallet.balance * 100), 0);
@@ -72,8 +84,8 @@ export function calculateWithdrawal(requestedAmount: number, wallets: Wallet[], 
     liquidity: remainingCents <= 0 ? allocations.at(-1)?.liquidity ?? null : null,
     allocations,
     excludedWalletCount: wallets.filter((wallet) => wallet.balance > 0
-      && (wallet.type === 'pensionFund' || !Number.isFinite(liquidityTime(wallet, today)))).length,
-    notYetAvailableCount: wallets.filter((wallet) => wallet.balance > 0 && wallet.type !== 'pensionFund'
+      && (isPensionWallet(wallet) || !Number.isFinite(liquidityTime(wallet, today)))).length,
+    notYetAvailableCount: wallets.filter((wallet) => wallet.balance > 0 && !isPensionWallet(wallet)
       && Number.isFinite(liquidityTime(wallet, today)) && liquidityTime(wallet, today) > deadline).length,
   };
 }

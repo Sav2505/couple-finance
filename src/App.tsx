@@ -83,8 +83,25 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
     setBalanceWallet(wallet);
   }
 
-  async function handleSaveWallet(input: WalletInput, wallet?: Wallet): Promise<boolean> {
+  async function handleSaveWallet(input: WalletInput, wallet?: Wallet, annualReturn?: number): Promise<boolean> {
+    let planningSaved = false;
+    if (wallet && annualReturn !== settings.planning?.wallets?.[wallet.id]?.annualReturn) {
+      const planning = settings.planning ?? { monthlyIncome: 0, monthlyExpenses: 0, wallets: {} };
+      planningSaved = await savePlanning({
+        ...planning,
+        wallets: {
+          ...planning.wallets,
+          [wallet.id]: {
+            ...planning.wallets[wallet.id],
+            monthlyContribution: planning.wallets[wallet.id]?.monthlyContribution ?? wallet.monthlyContribution ?? 0,
+            annualReturn,
+          },
+        },
+      });
+      if (!planningSaved) return false;
+    }
     const saved = await saveWallet(input, wallet);
+    if (!saved && planningSaved) setError('התשואה נשמרה בתכנון, אך פרטי הקופה לא נשמרו. אפשר לנסות שוב.');
     if (saved) setNotice(wallet ? 'פרטי הקופה עודכנו.' : 'הקופה נוספה.');
     return saved;
   }
@@ -219,6 +236,7 @@ function FinanceApp({ onLogout }: { onLogout: () => void }) {
           wallet={editingWallet}
           partnerOneName={settings.partnerOneName}
           partnerTwoName={settings.partnerTwoName}
+          annualReturn={editingWallet ? settings.planning?.wallets?.[editingWallet.id]?.annualReturn : undefined}
           saving={saving}
           onClose={() => { setFormOpen(false); setEditingWallet(null); }}
           onSubmit={handleSaveWallet}

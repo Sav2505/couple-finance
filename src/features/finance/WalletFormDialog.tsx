@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  InputAdornment,
   MenuItem,
   Stack,
   TextField,
@@ -28,9 +29,10 @@ interface WalletFormDialogProps {
   wallet: Wallet | null;
   partnerOneName: string;
   partnerTwoName: string;
+  annualReturn?: number;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (input: WalletInput, wallet?: Wallet) => Promise<boolean>;
+  onSubmit: (input: WalletInput, wallet?: Wallet, annualReturn?: number) => Promise<boolean>;
 }
 
 function makeInitialValues(wallet: Wallet | null): WalletInput {
@@ -49,13 +51,14 @@ function makeInitialValues(wallet: Wallet | null): WalletInput {
   };
 }
 
-export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, saving, onClose, onSubmit }: WalletFormDialogProps) {
+export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName, annualReturn, saving, onClose, onSubmit }: WalletFormDialogProps) {
   const [values, setValues] = useState(() => makeInitialValues(wallet));
   const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(
     wallet?.type === 'pensionFund' ? 'other' : wallet?.liquidity ?? walletTypeDefaultLiquidity[wallet?.type ?? 'checking'],
   );
   const [liquidityDate, setLiquidityDate] = useState<Dayjs | null>(wallet?.liquidityDate ? dayjs(wallet.liquidityDate) : null);
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
+  const [annualReturnInput, setAnnualReturnInput] = useState(annualReturn == null ? '' : String(annualReturn));
   const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
   const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
   const [managementFeeFromDepositInput, setManagementFeeFromDepositInput] = useState(wallet?.managementFeeFromDeposit == null ? '' : String(wallet.managementFeeFromDeposit));
@@ -70,11 +73,16 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const balance = Number(balanceInput);
+    const parsedAnnualReturn = parseOptionalNumber(annualReturnInput);
     const monthlyContribution = parseOptionalNumber(monthlyContributionInput);
     const managementFeeFromBalance = parseOptionalNumber(managementFeeFromBalanceInput);
     const managementFeeFromDeposit = parseOptionalNumber(managementFeeFromDepositInput);
     if (!balanceInput.trim() || !Number.isFinite(balance)) {
       setFormError('צריך להזין סכום תקין.');
+      return;
+    }
+    if (parsedAnnualReturn !== undefined && (!Number.isFinite(parsedAnnualReturn) || parsedAnnualReturn < -100 || parsedAnnualReturn > 1000)) {
+      setFormError('התשואה השנתית צריכה להיות בין ‎-100% ל־1,000%.');
       return;
     }
     if (!liquidity) {
@@ -113,7 +121,7 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
       managementFeeFromDeposit,
       notes: values.notes?.trim() || undefined,
     };
-    const saved = await onSubmit(input, wallet ?? undefined);
+    const saved = await onSubmit(input, wallet ?? undefined, parsedAnnualReturn);
     if (saved) onClose();
   }
 
@@ -218,6 +226,16 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
               inputProps={{ maxLength: 100 }}
             />
             <Typography variant="subtitle2" color="text.secondary">הפקדות ודמי ניהול</Typography>
+            {wallet && (
+              <TextField
+                label="תשואה שנתית (לא חובה)"
+                type="number"
+                value={annualReturnInput}
+                onChange={(event) => setAnnualReturnInput(event.target.value)}
+                inputProps={{ min: -100, max: 1000, step: 'any', inputMode: 'decimal' }}
+                InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }}
+              />
+            )}
             <TextField
               label="הפקדה חודשית"
               type="number"
