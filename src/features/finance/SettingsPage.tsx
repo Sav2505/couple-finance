@@ -26,7 +26,7 @@ export function SettingsPage({ settings, saving, onSave }: SettingsPageProps) {
     event.preventDefault();
     setSaved(await onSave({ partnerOneName: partnerOneName.trim(), partnerTwoName: partnerTwoName.trim(), currency }));
   }
-
+  
   return (
     <Box className="page-content settings-page">
       <Box className="page-heading">
