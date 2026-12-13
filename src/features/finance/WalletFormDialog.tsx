@@ -5,6 +5,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Stack,
   TextField,
@@ -12,6 +13,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import type { Wallet, WalletInput, WalletLiquidity, WalletOwner, WalletType } from '@/types/finance';
 import { walletLiquidityOptions, walletTypeDefaultLiquidity, walletTypeOptions } from '@/constants/walletTypes';
 
@@ -106,7 +108,12 @@ export function WalletFormDialog({ open, wallet, partnerOneName, partnerTwoName,
   return (
     <Dialog open={open} onClose={onClose} fullScreen={mobile} fullWidth maxWidth="sm" aria-labelledby="wallet-form-title">
       <form onSubmit={handleSubmit}>
-        <DialogTitle id="wallet-form-title">{wallet ? 'עריכת קופה' : 'קופה חדשה'}</DialogTitle>
+        <DialogTitle id="wallet-form-title" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          {wallet ? 'עריכת קופה' : 'קופה חדשה'}
+          <IconButton aria-label="סגירה" onClick={onClose} edge="end" size="small">
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
