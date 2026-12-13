@@ -9,20 +9,17 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
 } from '@mui/material';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import type { AppSettings, Wallet, WalletHistory } from '@/types/finance';
-import { walletTypeLabels } from '@/constants/walletTypes';
+import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format';
 import { getOwnerLabel } from './WalletCard';
 import { WalletIcon } from './WalletIcon';
+import { WalletDeleteDialog } from './WalletDeleteDialog';
 
 interface WalletDetailsDrawerProps {
   wallet: Wallet | null;
@@ -98,6 +95,7 @@ export function WalletDetailsDrawer({
             <Divider />
             <Stack spacing={1.5} className="wallet-details__fields">
               <Detail label="בעלות" value={getOwnerLabel(wallet.owner, settings)} />
+              <Detail label="נזילות" value={wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה'} />
               <Detail label="שם חברה / גוף מנהל" value={wallet.company || 'לא הוגדר'} />
               <Detail label="מסלול" value={wallet.track || 'לא הוגדר'} />
               <Detail label="הפקדה חודשית" value={wallet.monthlyContribution === undefined ? 'לא הוגדרה' : formatMoney(wallet.monthlyContribution, settings.currency)} />
@@ -144,18 +142,13 @@ export function WalletDetailsDrawer({
         )}
       </Drawer>
 
-      <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)} dir="rtl">
-        <DialogTitle>למחוק את הקופה?</DialogTitle>
-        <DialogContent>
-          <Typography>הקופה{wallet ? ` „${wallet.name}”` : ''} והיסטוריית הסכומים שלה יימחקו.</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmDelete(false)} disabled={saving}>ביטול</Button>
-          <Button color="error" variant="contained" onClick={() => void handleDelete()} disabled={saving}>
-            {saving ? 'מוחק…' : 'מחיקה'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <WalletDeleteDialog
+        wallet={wallet}
+        open={confirmDelete}
+        deleting={saving}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => void handleDelete()}
+      />
     </>
   );
 }

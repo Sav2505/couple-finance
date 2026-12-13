@@ -1,6 +1,7 @@
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import type { AppSettings, Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
 import { WalletCard } from './WalletCard';
@@ -15,6 +16,9 @@ interface FinancePageProps {
   onOpen: (wallet: Wallet) => void;
   onEdit: (wallet: Wallet) => void;
   onQuickBalance: (wallet: Wallet) => void;
+  onDelete: (wallet: Wallet) => Promise<boolean>;
+  deleting: boolean;
+  onCheckWithdrawal: () => void;
 }
 
 export function FinancePage({
@@ -27,6 +31,9 @@ export function FinancePage({
   onOpen,
   onEdit,
   onQuickBalance,
+  onDelete,
+  deleting,
+  onCheckWithdrawal,
 }: FinancePageProps) {
   const total = wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
 
@@ -40,6 +47,17 @@ export function FinancePage({
           <Typography className="summary-panel__caption">
             {wallets.length === 1 ? 'קופה אחת רשומה' : `${wallets.length} קופות רשומות`}
           </Typography>
+          {wallets.length > 0 && (
+            <Button
+              className="summary-panel__action"
+              variant="outlined"
+              color="inherit"
+              startIcon={<SavingsOutlinedIcon />}
+              onClick={onCheckWithdrawal}
+            >
+              בדיקת משיכת סכום
+            </Button>
+          )}
         </Box>
       ) : (
         <Box className="page-heading page-heading--row">
@@ -84,6 +102,8 @@ export function FinancePage({
               onOpen={onOpen}
               onEdit={onEdit}
               onQuickBalance={onQuickBalance}
+              onDelete={onDelete}
+              deleting={deleting}
             />
           ))}
         </Stack>

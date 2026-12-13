@@ -203,6 +203,17 @@ select {
   margin-top: 8px !important;
 }
 
+.summary-panel__action.MuiButton-root {
+  margin-top: 18px;
+  border-color: rgba(255, 255, 255, 0.48);
+  color: #fff;
+}
+
+.summary-panel__action.MuiButton-root:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .section-heading {
   display: flex;
   align-items: center;
@@ -445,6 +456,29 @@ select {
 
 .history-list__item:last-child {
   border-bottom: 0;
+}
+
+.withdrawal-allocation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.withdrawal-allocation-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  border-bottom: 1px solid #e9ede7;
+}
+
+.withdrawal-allocation-list__item:last-child {
+  border-bottom: 0;
+}
+
+.withdrawal-allocation-list__item p {
+  font-size: 13px;
 }
 
 .history-list__item p {

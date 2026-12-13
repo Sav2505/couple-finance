@@ -1,9 +1,12 @@
-import { Box, Button, Card, CardActionArea, CardActions, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Box, Button, Card, CardActionArea, CardActions, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import type { AppSettings, Wallet } from '@/types/finance';
-import { walletTypeLabels } from '@/constants/walletTypes';
+import { walletLiquidityLabels, walletTypeLabels } from '@/constants/walletTypes';
 import { formatDate, formatMoney } from '@/utils/format';
 import { WalletIcon } from './WalletIcon';
+import { WalletDeleteDialog } from './WalletDeleteDialog';
 
 interface WalletCardProps {
   wallet: Wallet;
@@ -11,6 +14,8 @@ interface WalletCardProps {
   onOpen: (wallet: Wallet) => void;
   onEdit: (wallet: Wallet) => void;
   onQuickBalance: (wallet: Wallet) => void;
+  onDelete: (wallet: Wallet) => Promise<boolean>;
+  deleting: boolean;
 }
 
 export function getOwnerLabel(owner: Wallet['owner'], settings: AppSettings): string {
@@ -19,11 +24,13 @@ export function getOwnerLabel(owner: Wallet['owner'], settings: AppSettings): st
   return settings.partnerTwoName.trim() || 'בן/בת זוג 2';
 }
 
-export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance }: WalletCardProps) {
+export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance, onDelete, deleting }: WalletCardProps) {
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const typeLabel = wallet.type === 'other' && wallet.customType
     ? wallet.customType
     : walletTypeLabels[wallet.type];
   const companyAndTrack = [wallet.company, wallet.track].filter(Boolean).join(' · ');
+  const liquidityLabel = wallet.liquidity ? walletLiquidityLabels[wallet.liquidity] : 'לא הוגדרה';
 
   return (
     <Card className="wallet-card" variant="outlined">
@@ -44,13 +51,34 @@ export function WalletCard({ wallet, settings, onOpen, onEdit, onQuickBalance }:
               {formatMoney(wallet.balance, settings.currency)}
             </Typography>
           </Stack>
+          <Typography className="wallet-card__meta">נזילות {liquidityLabel}</Typography>
           <Typography className="wallet-card__updated">עודכן {formatDate(wallet.updatedAt)}</Typography>
         </Box>
       </CardActionArea>
       <CardActions className="wallet-card__actions">
         <Button size="small" onClick={() => onQuickBalance(wallet)}>עדכון סכום</Button>
         <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => onEdit(wallet)}>עריכה</Button>
+        <Tooltip title="מחיקת קופה">
+          <IconButton
+            aria-label={`מחיקת ${wallet.name}`}
+            color="error"
+            onClick={() => setConfirmDeleteOpen(true)}
+            disabled={deleting}
+            size="small"
+          >
+            <DeleteOutlineOutlinedIcon />
+          </IconButton>
+        </Tooltip>
       </CardActions>
+      <WalletDeleteDialog
+        wallet={wallet}
+        open={confirmDeleteOpen}
+        deleting={deleting}
+        onClose={() => setConfirmDeleteOpen(false)}
+        onConfirm={async () => {
+          if (await onDelete(wallet)) setConfirmDeleteOpen(false);
+        }}
+      />
     </Card>
   );
 }

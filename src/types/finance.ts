@@ -15,6 +15,7 @@ export const walletTypes = [
 
 export type WalletType = (typeof walletTypes)[number];
 export type WalletOwner = 'shared' | 'partnerOne' | 'partnerTwo';
+export type WalletLiquidity = 'immediate' | 'daily' | 'weekly' | 'monthly';
 
 export interface Wallet {
   id: number;
@@ -23,6 +24,7 @@ export interface Wallet {
   customType?: string;
   balance: number;
   owner: WalletOwner;
+  liquidity?: WalletLiquidity;
   company?: string;
   track?: string;
   monthlyContribution?: number;

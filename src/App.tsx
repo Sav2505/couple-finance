@@ -19,6 +19,7 @@ import { SettingsPage } from '@/features/finance/SettingsPage';
 import { WalletFormDialog } from '@/features/finance/WalletFormDialog';
 import { BalanceUpdateDialog } from '@/features/finance/BalanceUpdateDialog';
 import { WalletDetailsDrawer } from '@/features/finance/WalletDetailsDrawer';
+import { WithdrawalCheckDialog } from '@/features/finance/WithdrawalCheckDialog';
 import { useFinanceData } from '@/features/finance/useFinanceData';
 
 type AppTab = 'home' | 'wallets' | 'settings';
@@ -49,6 +50,7 @@ export default function App() {
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
   const [selectedWallet, setSelectedWallet] = useState<Wallet | null>(null);
   const [balanceWallet, setBalanceWallet] = useState<Wallet | null>(null);
+  const [withdrawalCheckOpen, setWithdrawalCheckOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   function openCreateForm() {
@@ -83,6 +85,7 @@ export default function App() {
       customType: currentWallet.customType,
       balance,
       owner: currentWallet.owner,
+      liquidity: currentWallet.liquidity,
       company: currentWallet.company,
       track: currentWallet.track,
       monthlyContribution: currentWallet.monthlyContribution,
@@ -165,6 +168,9 @@ export default function App() {
             onOpen={setSelectedWallet}
             onEdit={openEditForm}
             onQuickBalance={openBalanceDialog}
+            onDelete={handleDeleteWallet}
+            deleting={saving}
+            onCheckWithdrawal={() => setWithdrawalCheckOpen(true)}
           />
         )}
       </main>
@@ -208,6 +214,12 @@ export default function App() {
         onEdit={openEditForm}
         onQuickBalance={openBalanceDialog}
         onDelete={handleDeleteWallet}
+      />
+      <WithdrawalCheckDialog
+        open={withdrawalCheckOpen}
+        wallets={wallets}
+        currency={settings.currency}
+        onClose={() => setWithdrawalCheckOpen(false)}
       />
       <Snackbar
         open={Boolean(notice)}

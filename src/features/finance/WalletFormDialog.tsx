@@ -12,8 +12,8 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import type { Wallet, WalletInput, WalletOwner, WalletType } from '@/types/finance';
-import { walletTypeOptions } from '@/constants/walletTypes';
+import type { Wallet, WalletInput, WalletLiquidity, WalletOwner, WalletType } from '@/types/finance';
+import { walletLiquidityOptions, walletTypeOptions } from '@/constants/walletTypes';
 
 interface WalletFormDialogProps {
   open: boolean;
@@ -41,6 +41,7 @@ function makeInitialValues(wallet: Wallet | null): WalletInput {
 
 export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: WalletFormDialogProps) {
   const [values, setValues] = useState(() => makeInitialValues(wallet));
+  const [liquidity, setLiquidity] = useState<WalletLiquidity | ''>(wallet?.liquidity ?? '');
   const [balanceInput, setBalanceInput] = useState(String(values.balance));
   const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
   const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
@@ -67,6 +68,10 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
       setFormError('צריך להזין סכום תקין.');
       return;
     }
+    if (!liquidity) {
+      setFormError('צריך לבחור רמת נזילות.');
+      return;
+    }
     if ([monthlyContribution, managementFeeFromBalance, managementFeeFromDeposit].some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))) {
       setFormError('הפקדה חודשית ודמי ניהול צריכים להיות מספרים חיוביים או אפס.');
       return;
@@ -83,6 +88,7 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
     setFormError(null);
     const input: WalletInput = {
       ...values,
+      liquidity,
       name: values.name.trim(),
       customType: values.customType?.trim() || undefined,
       company: values.company?.trim() || undefined,
@@ -148,43 +154,55 @@ export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: Wa
               <MenuItem value="partnerOne">בן/בת זוג 1</MenuItem>
               <MenuItem value="partnerTwo">בן/בת זוג 2</MenuItem>
             </TextField>
+            <TextField
+              select
+              label="נזילות"
+              value={liquidity}
+              onChange={(event) => setLiquidity(event.target.value as WalletLiquidity)}
+              required
+            >
+              <MenuItem value="" disabled>בחירת נזילות</MenuItem>
+              {walletLiquidityOptions.map(([value, label]) => (
+                <MenuItem key={value} value={value}>{label}</MenuItem>
+              ))}
+            </TextField>
             <Typography variant="subtitle2" color="text.secondary">פרטי חברה ומסלול</Typography>
             <TextField
-              label="שם חברה / גוף מנהל (לא חובה)"
+              label="שם חברה / גוף מנהל"
               value={values.company}
               onChange={(event) => update('company', event.target.value)}
               inputProps={{ maxLength: 100 }}
             />
             <TextField
-              label="מסלול (לא חובה)"
+              label="מסלול"
               value={values.track}
               onChange={(event) => update('track', event.target.value)}
               inputProps={{ maxLength: 100 }}
             />
             <Typography variant="subtitle2" color="text.secondary">הפקדות ודמי ניהול</Typography>
             <TextField
-              label="הפקדה חודשית (לא חובה)"
+              label="הפקדה חודשית"
               type="number"
               value={monthlyContributionInput}
               onChange={(event) => setMonthlyContributionInput(event.target.value)}
               inputProps={{ min: 0, step: '0.01', inputMode: 'decimal' }}
             />
             <TextField
-              label="דמי ניהול מצבירה (% לשנה, לא חובה)"
+              label="דמי ניהול מצבירה (% לשנה)"
               type="number"
               value={managementFeeFromBalanceInput}
               onChange={(event) => setManagementFeeFromBalanceInput(event.target.value)}
               inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
             />
             <TextField
-              label="דמי ניהול מהפקדה (%, לא חובה)"
+              label="דמי ניהול מהפקדה (%)"
               type="number"
               value={managementFeeFromDepositInput}
               onChange={(event) => setManagementFeeFromDepositInput(event.target.value)}
               inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
             />
             <TextField
-              label="הערות (לא חובה)"
+              label="הערות"
               value={values.notes}
               onChange={(event) => update('notes', event.target.value)}
               multiline

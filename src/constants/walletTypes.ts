@@ -1,4 +1,4 @@
-import type { WalletType } from '@/types/finance';
+import type { WalletLiquidity, WalletType } from '@/types/finance';
 
 export const walletTypeLabels: Record<WalletType, string> = {
   checking: 'עו"ש',
@@ -23,3 +23,12 @@ export const currencyOptions = [
   { value: 'EUR', label: 'אירו (€)' },
   { value: 'GBP', label: 'לירה שטרלינג (£)' },
 ];
+
+export const walletLiquidityLabels: Record<WalletLiquidity, string> = {
+  immediate: 'מיידית',
+  daily: 'יומית',
+  weekly: 'שבועית',
+  monthly: 'חודשית',
+};
+
+export const walletLiquidityOptions = Object.entries(walletLiquidityLabels) as [WalletLiquidity, string][];
