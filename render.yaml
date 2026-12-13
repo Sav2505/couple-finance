@@ -1,27 +1,10 @@
 services:
   - type: web
-    name: couple-finance-api
+    name: couple-finance
     runtime: node
-    plan: starter
-    buildCommand: npm ci --omit=dev
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run server
-    disk:
-      name: couple-finance-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: DB_FILE
-        value: /var/data/db.json
-
-  - type: web
-    name: couple-finance
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      - key: VITE_API_URL
-        value: https://couple-finance-api.onrender.com
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+        value: /tmp/couple-finance-db.json

@@ -27,12 +27,7 @@ npm run dev:full
 
 ## Render
 
-קובץ `render.yaml` מגדיר שני שירותים:
-
-1. Static Site ללקוח: `npm ci --include=dev && npm run build`, פרסום תיקיית `dist` ו־`VITE_API_URL` שמצביע ל־JSON Server.
-2. Web Service ל־JSON Server: התקנת תלויות production והרצת `npm run server`.
-
-לשירות ה־API נדרש Persistent Disk בתכנית Render שתומכת בדיסק. הקובץ נשמר ב־`/var/data/db.json` באמצעות `DB_FILE`; ללא דיסק מתמשך, JSON Server יאבד שינויים בפריסה מחדש או באתחול של מופע. יש לגבות את הקובץ בנפרד. אם הקובץ עדיין לא קיים על הדיסק, שירות ה־API מעתיק אליו את `server/db.json` הראשוני.
+קובץ `render.yaml` מגדיר Web Service יחיד שבונה את הלקוח לתיקיית `dist`, מגיש אותו יחד עם JSON Server, ומנתב את בקשות ה־API לאותו origin. בתוכנית Free מסד הנתונים נשמר תחת `/tmp/couple-finance-db.json`; מערכת הקבצים זמנית ולכן שינויים עלולים להיעלם בהפעלה מחדש או בפריסה חדשה. לשמירת נתונים נדרש אחסון מתמשך בתשלום או מעבר למסד נתונים חיצוני.
 
 ## פרטיות ומגבלות
 
