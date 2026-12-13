@@ -16,7 +16,7 @@ export const walletTypes = [
 
 export type WalletType = (typeof walletTypes)[number];
 export function isPensionWalletType(type: WalletType): boolean {
-  return type === 'pensionFund' || type === 'pensionSavings';
+  return type === 'pensionFund';
 }
 export type WalletOwner = 'shared' | 'partnerOne' | 'partnerTwo';
 export type WalletLiquidity = 'immediate' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'date' | 'other';
