@@ -48,7 +48,10 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     isPension: wallet.type === 'pensionFund',
     annualReturn: Number(walletFields[wallet.id].annualReturn),
     monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
+    managementFeeFromBalance: wallet.managementFeeFromBalance,
+    managementFeeFromDeposit: wallet.managementFeeFromDeposit,
   })), forecastMonths) : null;
+    <Typography className="planning-disclaimer" color="text.secondary">התחזית היא הערכה בלבד ואינה מבטיחה תשואה. התשואה ודמי הניהול מהצבירה מחושבים מדי חודש לפי שיעור שנתי חלקי 12, ודמי הניהול מההפקדה מנוכים מההפקדה החודשית. בשל ריבית דריבית התשואה בפועל בחישוב שנתי עשויה להיות שונה מהשיעור שהוזן. סכום שלא הוקצה ומסים אינם נכללים בתחזית.</Typography>
   const result = projection?.[forecastMonths];
   const periodLabel = periodValid
     ? periodUnit === 'years'

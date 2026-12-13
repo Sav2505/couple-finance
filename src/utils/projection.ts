@@ -4,6 +4,8 @@ export interface ProjectionWallet {
   annualReturn: number;
   monthlyContribution: number;
   isPension: boolean;
+  managementFeeFromBalance?: number;
+  managementFeeFromDeposit?: number;
 }
 
 export interface ProjectionMonth {
@@ -19,7 +21,8 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60): P
     if (month > 0) {
       balances = Object.fromEntries(wallets.map((wallet) => [
         wallet.id,
-        balances[wallet.id] * (1 + wallet.annualReturn / 1200) + wallet.monthlyContribution,
+        balances[wallet.id] * (1 + (wallet.annualReturn - (wallet.managementFeeFromBalance ?? 0)) / 1200)
+          + wallet.monthlyContribution * (1 - (wallet.managementFeeFromDeposit ?? 0) / 100),
       ]));
     }
     return {

@@ -21,6 +21,22 @@ test('keeps pension separate and supports negative returns', () => {
   assert.equal(projection[1].balances[2], 2100);
 });
 
+test('subtracts monthly balance fees from returns and deposit fees from contributions', () => {
+  const [initial, first] = calculateProjection([
+    {
+      id: 1,
+      balance: 1000,
+      annualReturn: 12,
+      monthlyContribution: 100,
+      isPension: false,
+      managementFeeFromBalance: 0.6,
+      managementFeeFromDeposit: 1,
+    },
+  ], 1);
+  assert.equal(initial.total, 1000);
+  assert.equal(first.total, 1108.5);
+});
+
 test('projects for the chosen duration and includes the final partial year', () => {
   const wallet = { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 100, isPension: false };
   const projection = calculateProjection([wallet], 18);
