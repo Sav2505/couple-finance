@@ -6,8 +6,8 @@ import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import type { AppSettings, PlanningSettings, Wallet } from '@/types/finance';
 import { formatMoney } from '@/utils/format';
-import { calculateProjection, selectProjectionPeriods } from '@/utils/projection';
-import { getWalletTypeOwnerLabel } from '@/utils/wallet';
+import { calculateProjection, isValidProjectionDate, selectProjectionPeriods } from '@/utils/projection';
+import { getWalletDisplayName, getWalletTypeOwnerLabel } from '@/utils/wallet';
 
 interface PlanningPageProps {
   wallets: Wallet[];
@@ -45,7 +45,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   const currency = settings.currency;
   const amountValid = (value: string) => validNumber(value, 0, 1_000_000_000_000);
   const entryValid = (item: PlannedEntryFields) => item.reason.trim() !== '' && validNumber(item.amount, 0.01, 1_000_000_000_000)
-    && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && !Number.isNaN(Date.parse(item.date))
+    && isValidProjectionDate(item.date)
     && wallets.some((wallet) => String(wallet.id) === item.walletId);
   const expensesValid = plannedExpenses.every(entryValid);
   const incomesValid = plannedIncomes.every(entryValid);
@@ -57,7 +57,10 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   });
   const available = Number(income) - Number(expenses);
   const allocated = wallets.reduce((sum, wallet) => sum + Number(walletFields[wallet.id]?.monthlyContribution || 0), 0);
-  const projection = fieldsValid && periodValid && expensesValid && incomesValid ? calculateProjection(wallets.map((wallet) => ({
+  const checkingWallets = wallets.filter((wallet) => wallet.type === 'checking');
+  const missingChecking = checkingWallets.length === 0
+    && (Number(income) !== 0 || Number(expenses) !== 0 || allocated !== 0);
+  const projection = fieldsValid && periodValid && expensesValid && incomesValid && !missingChecking ? calculateProjection(wallets.map((wallet) => ({
     id: wallet.id,
     balance: wallet.balance,
     isPension: wallet.type === 'pensionFund',
@@ -168,6 +171,8 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           <Typography className="planning-summary__pension">פנסיה בנפרד: <span dir="ltr">{formatMoney(result.pensionTotal, currency)}</span></Typography>
         )}
       </Box>
+      {missingChecking && <Alert severity="warning">כדי לחשב הכנסות, הוצאות והפקדות חודשיות, יש להוסיף קופה מסוג עו״ש.</Alert>}
+      {checkingWallets.length > 1 && <Alert severity="info">ההכנסות וההוצאות החודשיות וההפקדות לקופות מחושבות דרך {getWalletDisplayName(checkingWallets[0], settings)} (קופה {checkingWallets[0].id}).</Alert>}
 
       <Box component="form" onSubmit={handleSubmit} className="planning-form">
         <section className="planning-section">
@@ -239,7 +244,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               <Box className="planning-expense__fields">
                 <TextField label="מקור ההכנסה" placeholder="למשל מענק או מתנה" size="small" value={item.reason} onChange={(event) => updateIncome(item.id, 'reason', event.target.value)} required inputProps={{ 'aria-label': `מקור הכנסה ${index + 1}` }} />
                 <TextField label="סכום" type="number" size="small" value={item.amount} onChange={(event) => updateIncome(item.id, 'amount', event.target.value)} required error={item.amount !== '' && !validNumber(item.amount, 0.01, 1_000_000_000_000)} inputProps={{ min: 0.01, max: 1_000_000_000_000, step: 'any', 'aria-label': `סכום הכנסה ${index + 1}` }} />
-                <TextField label="תאריך ההכנסה" type="date" size="small" value={item.date} onChange={(event) => updateIncome(item.id, 'date', event.target.value)} required InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `תאריך הכנסה ${index + 1}` }} />
+                <TextField label="תאריך ההכנסה" type="date" size="small" value={item.date} onChange={(event) => updateIncome(item.id, 'date', event.target.value)} required error={item.date !== '' && !isValidProjectionDate(item.date)} helperText={item.date !== '' && !isValidProjectionDate(item.date) ? 'יש להזין תאריך תקין' : undefined} InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `תאריך הכנסה ${index + 1}` }} />
                 <TextField select label="קופה לקבלת ההכנסה" size="small" value={wallets.some((wallet) => String(wallet.id) === item.walletId) ? item.walletId : ''} onChange={(event) => updateIncome(item.id, 'walletId', event.target.value)} required error={!wallets.some((wallet) => String(wallet.id) === item.walletId)} helperText={!wallets.some((wallet) => String(wallet.id) === item.walletId) ? 'יש לבחור קופה קיימת' : undefined} SelectProps={{ inputProps: { 'aria-label': `קופה לקבלת הכנסה ${index + 1}` } }}>
                   {wallets.map((wallet) => <MenuItem key={wallet.id} value={String(wallet.id)}>{getWalletTypeOwnerLabel(wallet, settings)}</MenuItem>)}
                 </TextField>
@@ -248,7 +253,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               </Collapse>
             </Box>
           ))}
-          {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">ההכנסות מתווספות לקופה בחודש שנבחר. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
+          {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הכנסות אלה מתווספות בנפרד מההכנסות החודשיות, לקופה ובחודש שנבחרו. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
         </section>
 
         <section className="planning-section">
@@ -279,7 +284,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               <Box className="planning-expense__fields">
                 <TextField label="סיבת ההוצאה" placeholder="למשל חתונה או ירח דבש" size="small" value={expense.reason} onChange={(event) => updateExpense(expense.id, 'reason', event.target.value)} required inputProps={{ 'aria-label': `סיבת הוצאה ${index + 1}` }} />
                 <TextField label="סכום" type="number" size="small" value={expense.amount} onChange={(event) => updateExpense(expense.id, 'amount', event.target.value)} required error={expense.amount !== '' && !validNumber(expense.amount, 0.01, 1_000_000_000_000)} inputProps={{ min: 0.01, max: 1_000_000_000_000, step: 'any', 'aria-label': `סכום הוצאה ${index + 1}` }} />
-                <TextField label="תאריך ההוצאה" type="date" size="small" value={expense.date} onChange={(event) => updateExpense(expense.id, 'date', event.target.value)} required InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `תאריך הוצאה ${index + 1}` }} />
+                <TextField label="תאריך ההוצאה" type="date" size="small" value={expense.date} onChange={(event) => updateExpense(expense.id, 'date', event.target.value)} required error={expense.date !== '' && !isValidProjectionDate(expense.date)} helperText={expense.date !== '' && !isValidProjectionDate(expense.date) ? 'יש להזין תאריך תקין' : undefined} InputLabelProps={{ shrink: true }} inputProps={{ 'aria-label': `תאריך הוצאה ${index + 1}` }} />
                 <TextField select label="קופה לתשלום" size="small" value={wallets.some((wallet) => String(wallet.id) === expense.walletId) ? expense.walletId : ''} onChange={(event) => updateExpense(expense.id, 'walletId', event.target.value)} required error={!wallets.some((wallet) => String(wallet.id) === expense.walletId)} helperText={!wallets.some((wallet) => String(wallet.id) === expense.walletId) ? 'יש לבחור קופה קיימת' : undefined} SelectProps={{ inputProps: { 'aria-label': `קופה לתשלום הוצאה ${index + 1}` } }}>
                   {wallets.map((wallet) => <MenuItem key={wallet.id} value={String(wallet.id)}>{getWalletTypeOwnerLabel(wallet, settings)}</MenuItem>)}
                 </TextField>
@@ -288,7 +293,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
               </Collapse>
             </Box>
           ))}
-          {plannedExpenses.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">ההוצאות מנוכות מהקופה בחודש שנבחר. הוצאות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות. יתרה שלילית מעידה על חוסר בקופה.</Typography>}
+          {plannedExpenses.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">הוצאות אלה מנוכות בנפרד מההוצאות החודשיות, מהקופה ובחודש שנבחרו. הוצאות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות. יתרה שלילית מעידה על חוסר בקופה.</Typography>}
         </section>
 
         <Box className="planning-actions">
@@ -318,7 +323,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           </Collapse>
         </section>
       )}
-      <Typography className="planning-disclaimer" color="text.secondary">התחזית היא הערכה בלבד ואינה מבטיחה תשואה. התשואה ודמי הניהול מהצבירה מחושבים מדי חודש לפי שיעור שנתי חלקי 12, ודמי הניהול מההפקדה מנוכים מההפקדה החודשית. בשל ריבית דריבית התשואה בפועל בחישוב שנתי עשויה להיות שונה מהשיעור שהוזן. סכום שלא הוקצה ומסים אינם נכללים בתחזית.</Typography>
+      <Typography className="planning-disclaimer" color="text.secondary">התחזית היא הערכה בלבד ואינה מבטיחה תשואה. התשואה ודמי הניהול מהצבירה מחושבים מדי חודש לפי שיעור שנתי חלקי 12, על יתרה חיובית בלבד, ודמי הניהול מההפקדה מנוכים מההפקדה החודשית. לא מחושבת ריבית על יתרה שלילית. בשל ריבית דריבית התשואה בפועל בחישוב שנתי עשויה להיות שונה מהשיעור שהוזן. סכום שלא הוקצה נשאר בעו״ש. מסים אינם נכללים בתחזית.</Typography>
     </Box>
   );
 }

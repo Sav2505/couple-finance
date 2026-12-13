@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateProjection, selectProjectionPeriods } from './projection.ts';
+import { calculateProjection, isValidProjectionDate, selectProjectionPeriods } from './projection.ts';
 
 test('compounds monthly returns and adds deposits at the end of each month', () => {
   const [initial, first, second] = calculateProjection([
@@ -20,6 +20,56 @@ test('credits monthly income and deducts expenses and wallet contributions from 
   assert.equal(projection[1].balances[1], 1200);
   assert.equal(projection[1].balances[2], 700);
   assert.equal(projection[1].total, 1900);
+});
+
+test('counts salary once and treats contributions as transfers over a year', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 200, managementFeeFromDeposit: 1, isPension: false },
+    { id: 3, balance: 2000, annualReturn: 0, monthlyContribution: 100, isPension: true },
+  ], 12, [], new Date(2026, 0, 1), { income: 1000, expenses: 600 });
+  assert.equal(projection[12].balances[1], 2200);
+  assert.equal(projection[12].balances[2], 2876);
+  assert.equal(projection[12].pensionTotal, 3200);
+  assert.equal(projection[12].total, 5076);
+  assert.equal(projection[12].total + projection[12].pensionTotal, 3500 + 12 * (1000 - 600 - 2));
+});
+
+test('does not apply investment returns or management fees to negative balances', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: -1000, annualReturn: 12, monthlyContribution: 0, managementFeeFromBalance: 1.2, isPension: false, isChecking: true },
+  ], 4, [], new Date(2026, 0, 1), { income: 1000, expenses: 500 });
+  assert.deepEqual(projection.map(({ total }) => total), [-1000, -500, 0, 500, 1004.5]);
+});
+
+test('combines recurring and dated transactions without double-counting transfers', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 200, isPension: false },
+  ], 2, [
+    { walletId: 1, amount: 50, date: '2026-12-20' },
+    { walletId: 2, amount: 300, date: '2027-01-10', kind: 'income' },
+    { walletId: 2, amount: 100, date: '2027-02-01' },
+  ], new Date(2026, 11, 15), { income: 1000, expenses: 600 });
+  assert.deepEqual(projection.map(({ total }) => total), [1450, 2150, 2450]);
+  assert.equal(projection[2].balances[1], 1350);
+  assert.equal(projection[2].balances[2], 1100);
+});
+
+test('validates calendar dates consistently with planned transaction processing', () => {
+  assert.equal(isValidProjectionDate('2028-02-29'), true);
+  assert.equal(isValidProjectionDate('2027-02-29'), false);
+  assert.equal(isValidProjectionDate('2026-04-31'), false);
+  assert.equal(isValidProjectionDate('2026-13-01'), false);
+  assert.equal(isValidProjectionDate('2026-1-01'), false);
+});
+
+test('requires a checking account for recurring cash flow or contributions', () => {
+  const wallet = { id: 1, balance: 500, annualReturn: 0, monthlyContribution: 200, isPension: false };
+  const zeroBudget = { income: 0, expenses: 0 };
+  assert.throws(() => calculateProjection([wallet], 1, [], new Date(2026, 0, 1), zeroBudget), /checking wallet/);
+  assert.throws(() => calculateProjection([], 1, [], new Date(2026, 0, 1), { income: 100, expenses: 0 }), /checking wallet/);
+  assert.equal(calculateProjection([{ ...wallet, monthlyContribution: 0 }], 1, [], new Date(2026, 0, 1), zeroBudget)[1].total, 500);
 });
 
 test('keeps pension separate and supports negative returns', () => {
