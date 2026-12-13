@@ -38,6 +38,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   const [plannedIncomes, setPlannedIncomes] = useState<PlannedEntryFields[]>(() => (settings.planning?.plannedIncomes ?? []).map((item) => ({
     id: item.id, reason: item.source, amount: String(item.amount), date: item.date, walletId: String(item.walletId), notes: item.notes ?? '',
   })));
+  const [expandedEntries, setExpandedEntries] = useState<Set<string>>(() => new Set());
   const [showMonths, setShowMonths] = useState(false);
   const [breakdown, setBreakdown] = useState<'monthly' | 'yearly'>('monthly');
   const [saved, setSaved] = useState(false);
@@ -60,6 +61,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
     id: wallet.id,
     balance: wallet.balance,
     isPension: wallet.type === 'pensionFund',
+    isChecking: wallet.type === 'checking',
     annualReturn: Number(walletFields[wallet.id].annualReturn),
     monthlyContribution: Number(walletFields[wallet.id].monthlyContribution),
     managementFeeFromBalance: wallet.managementFeeFromBalance,
@@ -67,7 +69,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   })), forecastMonths, [
     ...plannedExpenses.map((expense) => ({ walletId: Number(expense.walletId), amount: Number(expense.amount), date: expense.date })),
     ...plannedIncomes.map((item) => ({ walletId: Number(item.walletId), amount: Number(item.amount), date: item.date, kind: 'income' as const })),
-  ]) : null;
+  ], new Date(), { income: Number(income), expenses: Number(expenses) }) : null;
   const result = projection?.[forecastMonths];
   const periodLabel = periodValid
     ? periodUnit === 'years'
@@ -88,6 +90,15 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
   function updateIncome(id: string, field: keyof Omit<PlannedEntryFields, 'id'>, value: string) {
     setPlannedIncomes((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item));
     setSaved(false);
+  }
+
+  function toggleEntry(key: string) {
+    setExpandedEntries((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -204,7 +215,9 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           <Box className="planning-expenses-heading">
             <Typography variant="h2" component="h2">הכנסות צפויות</Typography>
             <Button type="button" size="small" startIcon={<AddOutlinedIcon />} disabled={wallets.length === 0} onClick={() => {
-              setPlannedIncomes((current) => [...current, { id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
+              const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+              setPlannedIncomes((current) => [...current, { id, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
+              setExpandedEntries((current) => new Set(current).add(`income-${id}`));
               setSaved(false);
             }}>הוספת הכנסה</Button>
           </Box>
@@ -212,12 +225,17 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           {plannedIncomes.map((item, index) => (
             <Box className="planning-expense" key={item.id}>
               <Box className="planning-expense__heading">
-                <Typography component="h3">{item.reason.trim() || `הכנסה ${index + 1}`}</Typography>
-                <Tooltip title="מחיקת הכנסה"><IconButton type="button" aria-label={`מחיקת ${item.reason.trim() || `הכנסה ${index + 1}`}`} onClick={() => {
+                <Button type="button" className="planning-expense__toggle" aria-expanded={expandedEntries.has(`income-${item.id}`)} onClick={() => toggleEntry(`income-${item.id}`)}>
+                  <Typography component="span">{item.reason.trim() || `הכנסה ${index + 1}`}</Typography>
+                  <ExpandMoreOutlinedIcon className={expandedEntries.has(`income-${item.id}`) ? 'is-expanded' : ''} />
+                </Button>
+                {expandedEntries.has(`income-${item.id}`) && <Tooltip title="מחיקת הכנסה"><IconButton type="button" aria-label={`מחיקת ${item.reason.trim() || `הכנסה ${index + 1}`}`} onClick={() => {
                   setPlannedIncomes((current) => current.filter((entry) => entry.id !== item.id));
+                  setExpandedEntries((current) => { const next = new Set(current); next.delete(`income-${item.id}`); return next; });
                   setSaved(false);
-                }}><DeleteOutlineIcon /></IconButton></Tooltip>
+                }}><DeleteOutlineIcon /></IconButton></Tooltip>}
               </Box>
+              <Collapse in={expandedEntries.has(`income-${item.id}`)}>
               <Box className="planning-expense__fields">
                 <TextField label="מקור ההכנסה" placeholder="למשל מענק או מתנה" size="small" value={item.reason} onChange={(event) => updateIncome(item.id, 'reason', event.target.value)} required inputProps={{ 'aria-label': `מקור הכנסה ${index + 1}` }} />
                 <TextField label="סכום" type="number" size="small" value={item.amount} onChange={(event) => updateIncome(item.id, 'amount', event.target.value)} required error={item.amount !== '' && !validNumber(item.amount, 0.01, 1_000_000_000_000)} inputProps={{ min: 0.01, max: 1_000_000_000_000, step: 'any', 'aria-label': `סכום הכנסה ${index + 1}` }} />
@@ -227,6 +245,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
                 </TextField>
                 <TextField className="planning-expense__notes" label="הערה (לא חובה)" size="small" value={item.notes} onChange={(event) => updateIncome(item.id, 'notes', event.target.value)} inputProps={{ 'aria-label': `הערה להכנסה ${index + 1}` }} />
               </Box>
+              </Collapse>
             </Box>
           ))}
           {plannedIncomes.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">ההכנסות מתווספות לקופה בחודש שנבחר. הכנסות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות.</Typography>}
@@ -236,7 +255,9 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           <Box className="planning-expenses-heading">
             <Typography variant="h2" component="h2">הוצאות ידועות</Typography>
             <Button type="button" size="small" startIcon={<AddOutlinedIcon />} disabled={wallets.length === 0} onClick={() => {
-              setPlannedExpenses((current) => [...current, { id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
+              const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+              setPlannedExpenses((current) => [...current, { id, reason: '', amount: '', date: '', walletId: String(wallets[0].id), notes: '' }]);
+              setExpandedEntries((current) => new Set(current).add(`expense-${id}`));
               setSaved(false);
             }}>הוספת הוצאה</Button>
           </Box>
@@ -244,12 +265,17 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
           {plannedExpenses.map((expense, index) => (
             <Box className="planning-expense" key={expense.id}>
               <Box className="planning-expense__heading">
-                <Typography component="h3">{expense.reason.trim() || `הוצאה ${index + 1}`}</Typography>
-                <Tooltip title="מחיקת הוצאה"><IconButton type="button" aria-label={`מחיקת ${expense.reason.trim() || `הוצאה ${index + 1}`}`} onClick={() => {
+                <Button type="button" className="planning-expense__toggle" aria-expanded={expandedEntries.has(`expense-${expense.id}`)} onClick={() => toggleEntry(`expense-${expense.id}`)}>
+                  <Typography component="span">{expense.reason.trim() || `הוצאה ${index + 1}`}</Typography>
+                  <ExpandMoreOutlinedIcon className={expandedEntries.has(`expense-${expense.id}`) ? 'is-expanded' : ''} />
+                </Button>
+                {expandedEntries.has(`expense-${expense.id}`) && <Tooltip title="מחיקת הוצאה"><IconButton type="button" aria-label={`מחיקת ${expense.reason.trim() || `הוצאה ${index + 1}`}`} onClick={() => {
                   setPlannedExpenses((current) => current.filter((item) => item.id !== expense.id));
+                  setExpandedEntries((current) => { const next = new Set(current); next.delete(`expense-${expense.id}`); return next; });
                   setSaved(false);
-                }}><DeleteOutlineIcon /></IconButton></Tooltip>
+                }}><DeleteOutlineIcon /></IconButton></Tooltip>}
               </Box>
+              <Collapse in={expandedEntries.has(`expense-${expense.id}`)}>
               <Box className="planning-expense__fields">
                 <TextField label="סיבת ההוצאה" placeholder="למשל חתונה או ירח דבש" size="small" value={expense.reason} onChange={(event) => updateExpense(expense.id, 'reason', event.target.value)} required inputProps={{ 'aria-label': `סיבת הוצאה ${index + 1}` }} />
                 <TextField label="סכום" type="number" size="small" value={expense.amount} onChange={(event) => updateExpense(expense.id, 'amount', event.target.value)} required error={expense.amount !== '' && !validNumber(expense.amount, 0.01, 1_000_000_000_000)} inputProps={{ min: 0.01, max: 1_000_000_000_000, step: 'any', 'aria-label': `סכום הוצאה ${index + 1}` }} />
@@ -259,6 +285,7 @@ export function PlanningPage({ wallets, settings, saving, onSave }: PlanningPage
                 </TextField>
                 <TextField className="planning-expense__notes" label="הערה (לא חובה)" size="small" value={expense.notes} onChange={(event) => updateExpense(expense.id, 'notes', event.target.value)} inputProps={{ 'aria-label': `הערה להוצאה ${index + 1}` }} />
               </Box>
+              </Collapse>
             </Box>
           ))}
           {plannedExpenses.length > 0 && <Typography color="text.secondary" className="planning-expenses-note">ההוצאות מנוכות מהקופה בחודש שנבחר. הוצאות שתאריכן עבר או מעבר לתקופת התחזית אינן נכללות. יתרה שלילית מעידה על חוסר בקופה.</Typography>}

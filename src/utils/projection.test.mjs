@@ -11,6 +11,17 @@ test('compounds monthly returns and adds deposits at the end of each month', () 
   assert.equal(second.total, 1221.1);
 });
 
+test('credits monthly income and deducts expenses and wallet contributions from checking', () => {
+  const projection = calculateProjection([
+    { id: 1, balance: 1000, annualReturn: 0, monthlyContribution: 0, isPension: false, isChecking: true },
+    { id: 2, balance: 500, annualReturn: 0, monthlyContribution: 200, isPension: false },
+  ], 1, [], new Date(2026, 0, 1), { income: 1000, expenses: 600 });
+  assert.equal(projection[0].balances[1], 1000);
+  assert.equal(projection[1].balances[1], 1200);
+  assert.equal(projection[1].balances[2], 700);
+  assert.equal(projection[1].total, 1900);
+});
+
 test('keeps pension separate and supports negative returns', () => {
   const projection = calculateProjection([
     { id: 1, balance: 1000, annualReturn: -12, monthlyContribution: 0, isPension: false },

@@ -734,11 +734,33 @@ select {
   padding-top: 12px;
 }
 
-.planning-expense__heading h3 {
+.planning-expense__toggle.MuiButton-root {
+  flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: inherit;
+  text-align: start;
+}
+
+.planning-expense__toggle .MuiTypography-root {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 700;
+}
+
+.planning-expense__toggle .MuiSvgIcon-root {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 200ms ease;
+}
+
+.planning-expense__toggle .MuiSvgIcon-root.is-expanded {
+  transform: rotate(180deg);
 }
 
 .planning-expense__fields {

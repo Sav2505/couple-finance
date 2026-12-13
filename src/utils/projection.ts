@@ -4,6 +4,7 @@ export interface ProjectionWallet {
   annualReturn: number;
   monthlyContribution: number;
   isPension: boolean;
+  isChecking?: boolean;
   managementFeeFromBalance?: number;
   managementFeeFromDeposit?: number;
 }
@@ -22,9 +23,16 @@ export interface ProjectionExpense {
   kind?: 'expense' | 'income';
 }
 
-export function calculateProjection(wallets: ProjectionWallet[], months = 60, expenses: ProjectionExpense[] = [], startDate = new Date()): ProjectionMonth[] {
+export interface ProjectionMonthlyBudget {
+  income: number;
+  expenses: number;
+}
+
+export function calculateProjection(wallets: ProjectionWallet[], months = 60, expenses: ProjectionExpense[] = [], startDate = new Date(), monthlyBudget?: ProjectionMonthlyBudget): ProjectionMonth[] {
   let balances = Object.fromEntries(wallets.map((wallet) => [wallet.id, wallet.balance]));
   const today = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const checkingWallet = wallets.find((wallet) => wallet.isChecking);
+  const monthlyContributions = wallets.reduce((sum, wallet) => sum + wallet.monthlyContribution, 0);
   return Array.from({ length: months + 1 }, (_, month) => {
     if (month > 0) {
       balances = Object.fromEntries(wallets.map((wallet) => [
@@ -32,6 +40,9 @@ export function calculateProjection(wallets: ProjectionWallet[], months = 60, ex
         balances[wallet.id] * (1 + (wallet.annualReturn - (wallet.managementFeeFromBalance ?? 0)) / 1200)
           + wallet.monthlyContribution * (1 - (wallet.managementFeeFromDeposit ?? 0) / 100),
       ]));
+      if (checkingWallet && monthlyBudget) {
+        balances[checkingWallet.id] += monthlyBudget.income - monthlyBudget.expenses - monthlyContributions;
+      }
     }
     for (const expense of expenses) {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expense.date);
