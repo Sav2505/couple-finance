@@ -1,0 +1,208 @@
+import { useState, type FormEvent } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import type { Wallet, WalletInput, WalletOwner, WalletType } from '@/types/finance';
+import { walletTypeOptions } from '@/constants/walletTypes';
+
+interface WalletFormDialogProps {
+  open: boolean;
+  wallet: Wallet | null;
+  saving: boolean;
+  onClose: () => void;
+  onSubmit: (input: WalletInput, wallet?: Wallet) => Promise<boolean>;
+}
+
+function makeInitialValues(wallet: Wallet | null): WalletInput {
+  return {
+    name: wallet?.name ?? '',
+    type: wallet?.type ?? 'checking',
+    customType: wallet?.customType ?? '',
+    balance: wallet?.balance ?? 0,
+    owner: wallet?.owner ?? 'shared',
+    company: wallet?.company ?? '',
+    track: wallet?.track ?? '',
+    monthlyContribution: wallet?.monthlyContribution,
+    managementFeeFromBalance: wallet?.managementFeeFromBalance,
+    managementFeeFromDeposit: wallet?.managementFeeFromDeposit,
+    notes: wallet?.notes ?? '',
+  };
+}
+
+export function WalletFormDialog({ open, wallet, saving, onClose, onSubmit }: WalletFormDialogProps) {
+  const [values, setValues] = useState(() => makeInitialValues(wallet));
+  const [balanceInput, setBalanceInput] = useState(String(values.balance));
+  const [monthlyContributionInput, setMonthlyContributionInput] = useState(wallet?.monthlyContribution == null ? '' : String(wallet.monthlyContribution));
+  const [managementFeeFromBalanceInput, setManagementFeeFromBalanceInput] = useState(wallet?.managementFeeFromBalance == null ? '' : String(wallet.managementFeeFromBalance));
+  const [managementFeeFromDepositInput, setManagementFeeFromDepositInput] = useState(wallet?.managementFeeFromDeposit == null ? '' : String(wallet.managementFeeFromDeposit));
+  const [formError, setFormError] = useState<string | null>(null);
+  const theme = useTheme();
+  const mobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  function update<K extends keyof WalletInput>(key: K, value: WalletInput[K]) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const balance = Number(balanceInput);
+    const monthlyContribution = parseOptionalNumber(monthlyContributionInput);
+    const managementFeeFromBalance = parseOptionalNumber(managementFeeFromBalanceInput);
+    const managementFeeFromDeposit = parseOptionalNumber(managementFeeFromDepositInput);
+    if (!values.name.trim()) {
+      setFormError('צריך לבחור שם לקופה.');
+      return;
+    }
+    if (!balanceInput.trim() || !Number.isFinite(balance)) {
+      setFormError('צריך להזין סכום תקין.');
+      return;
+    }
+    if ([monthlyContribution, managementFeeFromBalance, managementFeeFromDeposit].some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))) {
+      setFormError('הפקדה חודשית ודמי ניהול צריכים להיות מספרים חיוביים או אפס.');
+      return;
+    }
+    if ([managementFeeFromBalance, managementFeeFromDeposit].some((value) => value !== undefined && value > 100)) {
+      setFormError('דמי ניהול לא יכולים לעלות על 100%.');
+      return;
+    }
+    if (values.type === 'other' && !values.customType?.trim()) {
+      setFormError('צריך לציין את סוג הקופה.');
+      return;
+    }
+
+    setFormError(null);
+    const input: WalletInput = {
+      ...values,
+      name: values.name.trim(),
+      customType: values.customType?.trim() || undefined,
+      company: values.company?.trim() || undefined,
+      track: values.track?.trim() || undefined,
+      balance,
+      monthlyContribution,
+      managementFeeFromBalance,
+      managementFeeFromDeposit,
+      notes: values.notes?.trim() || undefined,
+    };
+    const saved = await onSubmit(input, wallet ?? undefined);
+    if (saved) onClose();
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} fullScreen={mobile} fullWidth maxWidth="sm" aria-labelledby="wallet-form-title">
+      <form onSubmit={handleSubmit}>
+        <DialogTitle id="wallet-form-title">{wallet ? 'עריכת קופה' : 'קופה חדשה'}</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField
+              label="שם הקופה"
+              value={values.name}
+              onChange={(event) => update('name', event.target.value)}
+              required
+              autoFocus={!mobile}
+              inputProps={{ maxLength: 80 }}
+            />
+            <TextField
+              select
+              label="סוג הקופה"
+              value={values.type}
+              onChange={(event) => update('type', event.target.value as WalletType)}
+              required
+            >
+              {walletTypeOptions.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+            </TextField>
+            {values.type === 'other' && (
+              <TextField
+                label="סוג מותאם אישית"
+                value={values.customType}
+                onChange={(event) => update('customType', event.target.value)}
+                required
+                inputProps={{ maxLength: 60 }}
+              />
+            )}
+            <TextField
+              label="סכום נוכחי"
+              type="number"
+              value={balanceInput}
+              onChange={(event) => setBalanceInput(event.target.value)}
+              required
+              inputProps={{ step: '0.01', inputMode: 'decimal' }}
+            />
+            <TextField
+              select
+              label="בעלות"
+              value={values.owner}
+              onChange={(event) => update('owner', event.target.value as WalletOwner)}
+              required
+            >
+              <MenuItem value="shared">משותף</MenuItem>
+              <MenuItem value="partnerOne">בן/בת זוג 1</MenuItem>
+              <MenuItem value="partnerTwo">בן/בת זוג 2</MenuItem>
+            </TextField>
+            <Typography variant="subtitle2" color="text.secondary">פרטי חברה ומסלול</Typography>
+            <TextField
+              label="שם חברה / גוף מנהל (לא חובה)"
+              value={values.company}
+              onChange={(event) => update('company', event.target.value)}
+              inputProps={{ maxLength: 100 }}
+            />
+            <TextField
+              label="מסלול (לא חובה)"
+              value={values.track}
+              onChange={(event) => update('track', event.target.value)}
+              inputProps={{ maxLength: 100 }}
+            />
+            <Typography variant="subtitle2" color="text.secondary">הפקדות ודמי ניהול</Typography>
+            <TextField
+              label="הפקדה חודשית (לא חובה)"
+              type="number"
+              value={monthlyContributionInput}
+              onChange={(event) => setMonthlyContributionInput(event.target.value)}
+              inputProps={{ min: 0, step: '0.01', inputMode: 'decimal' }}
+            />
+            <TextField
+              label="דמי ניהול מצבירה (% לשנה, לא חובה)"
+              type="number"
+              value={managementFeeFromBalanceInput}
+              onChange={(event) => setManagementFeeFromBalanceInput(event.target.value)}
+              inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
+            />
+            <TextField
+              label="דמי ניהול מהפקדה (%, לא חובה)"
+              type="number"
+              value={managementFeeFromDepositInput}
+              onChange={(event) => setManagementFeeFromDepositInput(event.target.value)}
+              inputProps={{ min: 0, max: 100, step: '0.01', inputMode: 'decimal' }}
+            />
+            <TextField
+              label="הערות (לא חובה)"
+              value={values.notes}
+              onChange={(event) => update('notes', event.target.value)}
+              multiline
+              minRows={2}
+              inputProps={{ maxLength: 300 }}
+            />
+            {formError && <p className="form-error" role="alert">{formError}</p>}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose} disabled={saving}>ביטול</Button>
+          <Button type="submit" variant="contained" disabled={saving}>{saving ? 'שומר…' : 'שמירה'}</Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+function parseOptionalNumber(value: string): number | undefined {
+  return value.trim() ? Number(value) : undefined;
+}

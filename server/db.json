@@ -1,3 +1,24 @@
 {
-  "items": []
+  "wallets": [
+    {
+      "name": "בדיקה",
+      "type": "checking",
+      "balance": 1122,
+      "owner": "shared",
+      "company": "בדיקה",
+      "createdAt": "2026-12-13T12:41:58.496Z",
+      "updatedAt": "2026-12-13T12:41:58.496Z",
+      "id": 1
+    }
+  ],
+  "history": [],
+  "settings": [
+    {
+      "id": 1,
+      "partnerOneName": "שחר",
+      "partnerTwoName": "דן",
+      "currency": "ILS",
+      "updatedAt": "2026-12-13T12:41:30.490Z"
+    }
+  ]
 }

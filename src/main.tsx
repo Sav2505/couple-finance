@@ -20,21 +20,19 @@ const theme = createTheme({
     fontFamily: '"Heebo", sans-serif',
   },
   palette: {
-    primary: { main: '#4F46E5' },
-    success: { main: '#10B981' },
-    error: { main: '#EF4444' },
-    background: { default: '#F4F6FB', paper: '#FFFFFF' },
-    text: { primary: '#111827', secondary: '#6B7280' },
+    primary: { main: '#245B49', dark: '#173F35', light: '#E8F0E9', contrastText: '#FFFFFF' },
+    success: { main: '#37735B' },
+    error: { main: '#B5473B' },
+    background: { default: '#F5F6F2', paper: '#FFFFFF' },
+    text: { primary: '#1C2C25', secondary: '#65736B' },
   },
-  shape: { borderRadius: 16 },
+  shape: { borderRadius: 8 },
   components: {
     MuiButton: {
-      styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 700, borderRadius: 14 },
-      },
+      styleOverrides: { root: { textTransform: 'none', fontWeight: 700, borderRadius: 8, minHeight: 44 } },
     },
     MuiCard: {
-      styleOverrides: { root: { borderRadius: 16 } },
+      styleOverrides: { root: { borderRadius: 8 } },
     },
     MuiChip: {
       styleOverrides: { root: { fontFamily: '"Heebo", sans-serif' } },

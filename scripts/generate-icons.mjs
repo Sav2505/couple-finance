@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const svgPath   = resolve(__dirname, '../public/cart.svg');
+const svgPath   = resolve(__dirname, '../public/finance-mark.svg');
 const outDir    = resolve(__dirname, '../public');
 
 const svgBuffer = readFileSync(svgPath);
