@@ -51,7 +51,6 @@ select {
 
 .app-shell {
   min-height: 100dvh;
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .auth-loading,
@@ -599,7 +598,6 @@ select {
   gap: 22px;
   min-height: 100%;
   padding: 24px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 .wallet-details__heading {
@@ -715,7 +713,6 @@ select {
 }
 
 .app-snackbar .MuiSnackbarContent-root {
-  margin-bottom: env(safe-area-inset-bottom);
   border-radius: 8px;
   background: var(--green-dark);
   font-family: 'Heebo', sans-serif;
@@ -760,7 +757,7 @@ select {
   .app-main {
     width: calc(100% - 32px);
     min-height: calc(100dvh - 64px);
-    padding-block: 20px calc(96px + env(safe-area-inset-bottom));
+    padding-block: 20px 96px;
   }
 
   .page-content {
@@ -851,7 +848,6 @@ select {
   .wallet-details {
     gap: 18px;
     padding: 20px 18px;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .wallet-details__balance h3 {
@@ -865,8 +861,7 @@ select {
     bottom: 0;
     left: 0;
     display: flex;
-    height: calc(68px + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
+    height: 68px;
     border-top: 1px solid rgba(218, 228, 220, 0.92);
     background: rgba(250, 252, 249, 0.94);
     box-shadow: 0 -8px 24px rgba(28, 54, 39, 0.045);
