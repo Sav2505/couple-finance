@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const jsonServer = require('json-server');
+const { createTursoStore } = require('./turso-store.cjs');
 
 const seedFile = path.join(__dirname, 'db.example.json');
 const databaseFile = process.env.DB_FILE
@@ -75,17 +76,37 @@ function limitLoginAttempts(req, res, next) {
   return next();
 }
 
-fs.mkdirSync(path.dirname(databaseFile), { recursive: true });
-if (!fs.existsSync(databaseFile)) {
-  fs.copyFileSync(seedFile, databaseFile);
-}
-
 const port = process.env.PORT || '3030';
 const app = jsonServer.create();
-const router = jsonServer.router(databaseFile);
+const tursoStore = process.env.TURSO_DATABASE_URL
+  ? createTursoStore(process.env.TURSO_DATABASE_URL, process.env.TURSO_AUTH_TOKEN, seedFile)
+  : null;
+if (process.env.RENDER && (!tursoStore || !process.env.TURSO_AUTH_TOKEN)) {
+  throw new Error('TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured on Render to protect data from loss.');
+}
+if (!tursoStore) {
+  fs.mkdirSync(path.dirname(databaseFile), { recursive: true });
+  if (!fs.existsSync(databaseFile)) {
+    fs.copyFileSync(seedFile, databaseFile);
+  }
+}
+const router = tursoStore ? tursoStore.handleRequest : jsonServer.router(databaseFile);
 const apiPrefixes = ['/wallets', '/history', '/settings', '/db'];
 
 app.set('trust proxy', 1);
+app.get('/health', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    if (tursoStore) {
+      await tursoStore.checkHealth();
+    } else {
+      await fs.promises.access(databaseFile, fs.constants.R_OK);
+    }
+    return res.status(200).json({ status: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'unavailable' });
+  }
+});
 app.use(jsonServer.defaults({ static: distDirectory }));
 app.use(jsonServer.bodyParser);
 app.post('/auth/login', limitLoginAttempts, (req, res) => {
@@ -133,6 +154,14 @@ app.get('*', (req, res, next) => {
   });
 });
 
-app.listen(port, '0.0.0.0', () => {
-  console.log(`Finance app listening on port ${port}`);
+async function start() {
+  if (tursoStore) await tursoStore.initialize();
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Finance app listening on port ${port}`);
+  });
+}
+
+start().catch((error) => {
+  console.error('Failed to start finance app:', error.message);
+  process.exitCode = 1;
 });

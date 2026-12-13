@@ -69,10 +69,7 @@ export function SettingsPage({ settings, saving, onSave }: SettingsPageProps) {
       <Box className="settings-about">
         <Typography variant="h2" component="h2">על המערכת</Typography>
         <Typography color="text.secondary">
-          המערכת שומרת סכומים ופרטים תיאוריים בלבד. אין לשמור כאן פרטי התחברות, מספרי חשבון או פרטי כרטיס.
-        </Typography>
-        <Typography color="text.secondary">
-          JSON Server אינו מספק אימות או הרשאות. יש להגביל את הגישה לשרת ולהשתמש במידע שאינו רגיש.
+          המערכת עוזרת לכם לנהל ולעקוב אחר הכספים המשותפים שלכם במקום אחד.
         </Typography>
       </Box>
     </Box>

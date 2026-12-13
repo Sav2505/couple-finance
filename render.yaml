@@ -6,8 +6,10 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run server
     envVars:
-      - key: DB_FILE
-        value: /tmp/couple-finance-db.json
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: APP_USERNAME
         sync: false
       - key: APP_PASSWORD
