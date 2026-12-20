@@ -3,6 +3,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const jsonServer = require('json-server');
 const { createTursoStore } = require('./turso-store.cjs');
+const { startKeepAlive } = require('./keep-alive.cjs');
 
 const seedFile = path.join(__dirname, 'db.example.json');
 const databaseFile = process.env.DB_FILE
@@ -158,6 +159,7 @@ async function start() {
   if (tursoStore) await tursoStore.initialize();
   app.listen(port, '0.0.0.0', () => {
     console.log(`Finance app listening on port ${port}`);
+    startKeepAlive(process.env.RENDER_EXTERNAL_URL);
   });
 }
 

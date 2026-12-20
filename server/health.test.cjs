@@ -14,15 +14,17 @@ test('health endpoint reports database availability without authentication', asy
   const port = probe.address().port;
   await new Promise((resolve) => probe.close(resolve));
   const child = spawn(process.execPath, [path.join(__dirname, 'start-json-server.cjs')], {
-    env: { ...process.env, APP_USERNAME: 'test', APP_PASSWORD: 'test', PORT: String(port), DB_FILE: databaseFile, TURSO_DATABASE_URL: '', TURSO_AUTH_TOKEN: '', RENDER: '' },
+    env: { ...process.env, APP_USERNAME: 'test', APP_PASSWORD: 'test', PORT: String(port), DB_FILE: databaseFile, TURSO_DATABASE_URL: '', TURSO_AUTH_TOKEN: '', RENDER: '', RENDER_EXTERNAL_URL: `http://127.0.0.1:${port}` },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
   try {
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('Server startup timed out')), 10000);
+      let output = '';
       child.stdout.on('data', (data) => {
-        if (data.toString().includes('Finance app listening')) {
+        output += data.toString();
+        if (output.includes('Finance app listening') && output.includes('[keep-alive] Health request succeeded (HTTP 200).')) {
           clearTimeout(timeout);
           resolve();
         }
